@@ -3007,18 +3007,20 @@ async function compressDepositReceipt(file){
  if(jpeg.length>760000)throw new Error("Screenshot is too large. Choose a smaller image.");
  return jpeg;
 }
-async function loadMyDepositRequests(user=auth.currentUser){
+async function loadMyDepositRequests(user=window.ocFirebaseAuth?.currentUser){
  const host=$("myDepositRequests");if(!host)return;
  if(!user){host.textContent="Sign in to view your deposit requests.";return}
+ const firestore=window.ocDepositFirestore;
+ if(!firestore){host.textContent="Deposit history is still connecting. Refresh and try again.";return}
  host.textContent="Loading…";
  try{
-  const snap=await getDocs(query(collection(db,"depositRequests"),where("uid","==",user.uid),limit(30)));
+  const snap=await firestore.getDocs(firestore.query(firestore.collection(firestore.db,"depositRequests"),firestore.where("uid","==",user.uid),firestore.limit(30)));
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
   host.innerHTML=rows.length?rows.map(r=>{const date=r.createdAt?.toDate?.().toLocaleString?.()||"—";const status=String(r.status||"pending").toLowerCase();const color=status==="approved"?"#16d9a0":status==="rejected"?"#ff5573":"#f0b90b";return '<div class="list-row" style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span><strong>'+safe(r.asset||"")+' · '+safe(r.amount||"")+'</strong><small class="muted" style="display:block">'+safe(r.network||"")+' · '+safe(date)+'</small><small class="muted" style="display:block;overflow-wrap:anywhere">TX: '+safe(r.transactionHash||"")+'</small></span><strong style="color:'+color+'">'+safe(status.toUpperCase())+'</strong></div>'}).join(""):'No deposit requests yet.';
  }catch(error){host.textContent="Could not load deposit history ("+(error.code||error.message||"error")+")."}
 }
 async function submitOnchainDeposit(){
- const button=$("depositSubmit"),message=$("depositSubmitMessage"),user=auth.currentUser,network=$("depositNetwork")?.value||"",asset=selectedDepositCoin;
+ const button=$("depositSubmit"),message=$("depositSubmitMessage"),user=window.ocFirebaseAuth?.currentUser,firestore=window.ocDepositFirestore,network=$("depositNetwork")?.value||"",asset=selectedDepositCoin;
  const address=window.ONCHAINSPRO_DEPOSIT_ADDRESSES?.[asset]?.[network]||"",amount=Number($("depositAmount")?.value),txHash=String($("depositTransactionHash")?.value||"").trim(),file=$("depositReceiptFile")?.files?.[0];
  if(!user){message.textContent="Sign in to submit a deposit.";return}
  if(!address){message.textContent="No deposit address is configured for this coin and network.";return}
@@ -3027,8 +3029,9 @@ async function submitOnchainDeposit(){
  if(!file){message.textContent="Attach a payment screenshot for admin review.";return}
  button.disabled=true;message.textContent="Submitting deposit for review…";
  try{
+  if(!firestore)throw new Error("Deposit service is still connecting. Refresh and try again.");
   const receiptImage=await compressDepositReceipt(file);
-  await addDoc(collection(db,"depositRequests"),{uid:user.uid,email:String(user.email||""),asset,network,amount,depositAddress:address,transactionHash:txHash,receiptImage,receiptFileName:String(file.name||"Payment screenshot").slice(0,120),status:"pending",createdAt:serverTimestamp()});
+  await firestore.addDoc(firestore.collection(firestore.db,"depositRequests"),{uid:user.uid,email:String(user.email||""),asset,network,amount,depositAddress:address,transactionHash:txHash,receiptImage,receiptFileName:String(file.name||"Payment screenshot").slice(0,120),status:"pending",createdAt:firestore.serverTimestamp()});
   await window.ocLogUserActivity?.("deposit_request");
   $("depositAmount").value="";$("depositTransactionHash").value="";$("depositReceiptFile").value="";
   message.textContent="Deposit submitted. Status: Pending admin review.";
@@ -3295,6 +3298,7 @@ try {
 // the entire application module on authStateReady() or a persistence migration:
 // either can stall on a browser's local storage/IndexedDB and freeze the login UI.
 window.ocFirebaseAuth = auth;
+window.ocDepositFirestore = { db, collection, getDocs, addDoc, query, where, limit, serverTimestamp };
 window.ocAuthPersistenceConfirmed = false;
 // Explicitly select device-local persistence even when Auth had to be reused
 // from an earlier Firebase module. Each device keeps its own session until logout.
