@@ -440,6 +440,11 @@ async function renderRequestQueue(view){
    if(!confirm(action==='approve'?'Confirm approval? For deposits, first verify the transaction hash, amount, network and receiving address on the blockchain. Deposit approval credits the user’s internal Onchain account balance.':'Reject this request?'))return;
    button.disabled=true;const msg=document.getElementById('ocRequestMessage');if(msg)msg.textContent='Processing request securely…';
    try{
+    if(kind==='deposit'){
+     const reviewed=await api.reviewDepositRequest({requestId:id,decision:action==='approve'?'approved':'rejected',note:'Administrator manually checked the transaction hash, network, amount and receiving address.'});
+     if(msg)msg.textContent=action==='approve'?'Deposit approved and credited. The customer wallet and deposit ledger were updated.':'Deposit rejected. No balance was credited.';
+     await renderRequestQueue(view);if(typeof window.adminRefreshDashboard==='function')await window.adminRefreshDashboard();return;
+    }
     const requestRef=doc(db,collectionName,id),userRef=doc(db,'users',req.uid),notificationRef=doc(collection(db,'userNotifications',req.uid,'items'));
     const ledgerRef=doc(collection(db,'demoAssetTransactions')),usdtLedgerRef=doc(collection(db,'demoTransactions'));
     await runTransaction(db,async tx=>{
@@ -870,7 +875,8 @@ const app=initializeApp({apiKey:"AIzaSyD4Z3QwuXDmyxsuCLfBxLoISd1oIf0FR4M",authDo
 const auth=getAuth(app),db=getFirestore(app),byId=id=>document.getElementById(id);
 const functions=getFunctions(app,'us-central1');
 const adminDeleteUserCall=httpsCallable(functions,'adminDeleteUser');
-window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,setDoc,deleteDoc,writeBatch,serverTimestamp,runTransaction,onSnapshot};
+const adminReviewDepositRequestCall=httpsCallable(functions,'adminReviewDepositRequest');
+window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,setDoc,deleteDoc,writeBatch,serverTimestamp,runTransaction,onSnapshot,reviewDepositRequest:adminReviewDepositRequestCall};
 const safeText=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const tradeApi="https://onchainspro-wallet-api-v2.getachew21-inj-uni.workers.dev";
