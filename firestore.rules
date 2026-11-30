@@ -313,7 +313,8 @@ service cloud.firestore {
     }
 
 
-    // Deposit request submission and review. Approval is not a balance credit.
+    // Deposit requests are user-submitted. Approval/rejection and wallet credit
+    // are performed atomically by the authenticated OnChainSpro Worker only.
     match /depositRequests/{requestId} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
@@ -326,15 +327,12 @@ service cloud.firestore {
         && request.resource.data.receiptImage.matches('^data:image/jpeg;base64,.*')
         && request.resource.data.receiptFileName is string && request.resource.data.receiptFileName.size() <= 120;
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow update: if isAdmin() && (
-        (resource.data.status == 'pending'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','reviewedBy'])
-          && request.resource.data.status in ['approved','rejected']
-          && request.resource.data.reviewedBy == request.auth.token.email)
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminHiddenFromHistory','historyClearedAt','historyClearedBy'])
-          && request.resource.data.adminHiddenFromHistory == true
-          && request.resource.data.historyClearedBy == request.auth.token.email)
-      );
+      // Client-side approval is deliberately forbidden; the Worker uses its
+      // service identity to atomically update this request and the wallet ledger.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminHiddenFromHistory','historyClearedAt','historyClearedBy'])
+        && request.resource.data.adminHiddenFromHistory == true
+        && request.resource.data.historyClearedBy == request.auth.token.email;
       allow delete: if false;
     }
     // Withdrawal request submission and review. A separate payout process is required.
