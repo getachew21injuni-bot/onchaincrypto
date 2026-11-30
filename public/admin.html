@@ -875,8 +875,15 @@ const app=initializeApp({apiKey:"AIzaSyD4Z3QwuXDmyxsuCLfBxLoISd1oIf0FR4M",authDo
 const auth=getAuth(app),db=getFirestore(app),byId=id=>document.getElementById(id);
 const functions=getFunctions(app,'us-central1');
 const adminDeleteUserCall=httpsCallable(functions,'adminDeleteUser');
-const adminReviewDepositRequestCall=httpsCallable(functions,'adminReviewDepositRequest');
-window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,setDoc,deleteDoc,writeBatch,serverTimestamp,runTransaction,onSnapshot,reviewDepositRequest:adminReviewDepositRequestCall};
+
+window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,setDoc,deleteDoc,writeBatch,serverTimestamp,runTransaction,onSnapshot,reviewDepositRequest:async(payload)=>{
+ const user=auth.currentUser;if(!user)throw new Error("Administrator sign-in is required.");
+ const token=await user.getIdToken(true);
+ const response=await fetch("https://onchainspro-wallet-api-v2.getachew21.inj-uni.workers.dev/v1/admin/review-deposit",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.ok)throw new Error(result.error||"Deposit review could not be completed.");
+ return {data:result};
+}};
 const safeText=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const tradeApi="https://onchainspro-wallet-api-v2.getachew21-inj-uni.workers.dev";
