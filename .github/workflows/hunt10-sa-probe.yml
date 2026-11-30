@@ -1,0 +1,23 @@
+name: HUNT10 service account probe
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install probe dependency
+        working-directory: _gprobe
+        run: npm install --no-audit --no-fund --loglevel=error
+      - name: Probe service account and Firestore
+        working-directory: _gprobe
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ONCHAINCRYPTO }}
+        run: node probe.js
