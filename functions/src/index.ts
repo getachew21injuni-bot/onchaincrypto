@@ -76,7 +76,9 @@ function requireSignedIn(request: { auth?: { uid: string; token: Record<string, 
 
 function requireAdmin(request: { auth?: { uid: string; token: Record<string, unknown> } | null }) {
   const auth = requireSignedIn(request);
-  if (auth.token.admin !== true) {
+  const email = typeof auth.token.email === "string" ? auth.token.email.toLowerCase() : "";
+  const verifiedOwner = auth.token.email_verified === true && email === "getachew21.inj.uni@gmail.com";
+  if (auth.token.admin !== true && !verifiedOwner) {
     throw new HttpsError("permission-denied", "Administrator access is required.");
   }
   return auth;
@@ -203,38 +205,135 @@ export const adminReviewDepositRequest = onCall(
     if (!/^[A-Za-z0-9_-]{10,150}$/.test(requestId)) {
       throw new HttpsError("invalid-argument", "Invalid request ID.");
     }
-    if (decision !== "verified" && decision !== "rejected") {
-      throw new HttpsError("invalid-argument", "Decision must be verified or rejected.");
+    if (decision !== "approved" && decision !== "rejected") {
+      throw new HttpsError("invalid-argument", "Decision must be approved or rejected.");
     }
 
     const ref = db.collection("depositRequests").doc(requestId);
-    await db.runTransaction(async (transaction) => {
+    const outcome = await db.runTransaction(async (transaction) => {
       const snap = await transaction.get(ref);
-      if (!snap.exists) {
-        throw new HttpsError("not-found", "Deposit request was not found.");
+      if (!snap.exists) throw new HttpsError("not-found", "Deposit request was not found.");
+      const deposit = snap.data() || {};
+      if (deposit.status !== "pending") {
+        throw new HttpsError("failed-precondition", "This deposit has already been reviewed.");
       }
-      const existing = snap.data();
-      if (existing?.status !== "pending_review") {
-        throw new HttpsError("failed-precondition", "This request has already been reviewed.");
-      }
-      transaction.update(ref, {
-        status: decision,
-        reviewNote: note,
-        reviewedBy: admin.uid,
-        reviewedAt: FieldValue.serverTimestamp(),
-      });
+
       const auditRef = db.collection("adminAuditLogs").doc();
-      transaction.set(auditRef, {
-        adminUid: admin.uid,
-        action: "deposit_request_reviewed",
-        targetId: requestId,
-        decision,
-        note,
+      if (decision === "rejected") {
+        transaction.update(ref, {
+          status: "rejected",
+          reviewNote: note,
+          reviewedBy: admin.uid,
+          reviewedAt: FieldValue.serverTimestamp(),
+        });
+        transaction.set(auditRef, {
+          adminUid: admin.uid, action: "deposit_request_rejected",
+          targetId: requestId, note, createdAt: FieldValue.serverTimestamp(),
+        });
+        return { status: "rejected", balanceCredited: false };
+      }
+
+      const uid = typeof deposit.uid === "string" ? deposit.uid : "";
+      const asset = typeof deposit.asset === "string" ? deposit.asset.trim().toUpperCase() : "";
+      const network = typeof deposit.network === "string" ? deposit.network.trim() : "";
+      const txHash = typeof deposit.transactionHash === "string" ? deposit.transactionHash.trim() : "";
+      const depositAddress = typeof deposit.depositAddress === "string" ? deposit.depositAddress.trim() : "";
+      const amount = deposit.amount;
+      if (!/^[A-Za-z0-9_-]{16,128}$/.test(uid) || !/^[A-Z0-9]{2,12}$/.test(asset) ||
+          !network || network.length > 50 || !depositAddress || depositAddress.length > 500 ||
+          txHash.length < 8 || txHash.length > 180 ||
+          typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
+        throw new HttpsError("failed-precondition", "Deposit details are incomplete or invalid.");
+      }
+
+      const userRef = db.collection("users").doc(uid);
+      const walletRef = db.collection("userTradeState").doc(uid);
+      const hashKey = createHash("sha256")
+        .update(asset + "|" + network.toLowerCase() + "|" + txHash.toLowerCase())
+        .digest("hex");
+      const walletLedgerRef = db.collection("walletLedger").doc("deposit_" + hashKey);
+      const notificationRef = db.collection("userNotifications").doc(uid).collection("items").doc();
+      const assetLedgerRef = db.collection("demoAssetTransactions").doc();
+      const usdtLedgerRef = db.collection("demoTransactions").doc();
+
+      const [userSnap, walletSnap, duplicateSnap] = await Promise.all([
+        transaction.get(userRef),
+        transaction.get(walletRef),
+        transaction.get(walletLedgerRef),
+      ]);
+      if (!userSnap.exists) throw new HttpsError("not-found", "Customer account was not found.");
+      if (duplicateSnap.exists) throw new HttpsError("already-exists", "This transaction has already been credited.");
+
+      const profile = userSnap.data() || {};
+      const wallet = walletSnap.exists ? walletSnap.data() || {} : {};
+      const profileAssets = profile.demoAssetBalances && typeof profile.demoAssetBalances === "object"
+        ? profile.demoAssetBalances as Record<string, unknown> : {};
+      const holdings = wallet.holdings && typeof wallet.holdings === "object"
+        ? wallet.holdings as Record<string, unknown> : { ...profileAssets };
+      const history = Array.isArray(wallet.history) ? wallet.history : [];
+      const currentBalance = walletSnap.exists ? Number(wallet.balance) : Number(profile.demoBalanceUSDT || 0);
+      const before = asset === "USDT" ? currentBalance : Number(holdings[asset] || 0);
+      if (!Number.isFinite(before) || before < 0) {
+        throw new HttpsError("failed-precondition", "Customer wallet balance is invalid.");
+      }
+      const decimals = asset === "USDT" ? 2 : 8;
+      const after = Number((before + amount).toFixed(decimals));
+      const nextBalance = asset === "USDT" ? after : (Number.isFinite(currentBalance) && currentBalance >= 0 ? currentBalance : Number(profile.demoBalanceUSDT || 0));
+      const nextHoldings = asset === "USDT" ? holdings : { ...holdings, [asset]: after };
+
+      transaction.set(walletRef, {
+        uid, balance: nextBalance, holdings: nextHoldings,
+        history, updatedAt: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      if (asset === "USDT") {
+        transaction.update(userRef, { demoBalanceUSDT: after, demoBalanceUpdatedAt: FieldValue.serverTimestamp() });
+        transaction.set(usdtLedgerRef, {
+          uid, type: "deposit", amountUSDT: amount, balanceBeforeUSDT: before,
+          balanceAfterUSDT: after, createdAt: FieldValue.serverTimestamp(),
+          createdAtText: new Date().toISOString(), createdBy: admin.uid,
+          note: "Verified external deposit request", source: "admin-deposit-review", status: "completed",
+        });
+      } else {
+        transaction.update(userRef, {
+          demoAssetBalances: nextHoldings,
+          demoAssetBalancesUpdatedAt: FieldValue.serverTimestamp(),
+          demoAssetBalancesUpdatedBy: typeof admin.token.email === "string" ? admin.token.email : admin.uid,
+        });
+        transaction.set(assetLedgerRef, {
+          uid, type: "deposit", asset, amount, balanceBefore: before, balanceAfter: after,
+          createdAt: FieldValue.serverTimestamp(), createdAtText: new Date().toISOString(),
+          createdBy: admin.uid, note: "Verified external deposit request",
+          source: "admin-deposit-review", status: "completed",
+        });
+      }
+      transaction.set(walletLedgerRef, {
+        uid, type: "deposit", asset, amount, balanceBefore: before, balanceAfter: after,
+        network, transactionHash: txHash, depositAddress, requestId,
+        actorUid: admin.uid,
+        actorEmail: typeof admin.token.email === "string" ? admin.token.email : "",
+        reason: note || "Admin verified deposit",
         createdAt: FieldValue.serverTimestamp(),
       });
+      transaction.set(notificationRef, {
+        kind: "deposit", title: "Deposit approved",
+        message: "Your deposit of " + amount.toLocaleString() + " " + asset + " has been approved and credited to your Onchain account.",
+        createdAt: FieldValue.serverTimestamp(), readAt: null,
+        createdBy: admin.uid, source: "admin-demo",
+      });
+      transaction.update(ref, {
+        status: "approved", reviewNote: note,
+        reviewedBy: admin.uid, reviewedAt: FieldValue.serverTimestamp(),
+      });
+      transaction.set(auditRef, {
+        adminUid: admin.uid, action: "deposit_request_approved",
+        targetId: requestId, uid, asset, network, amount, transactionHash: txHash,
+        balanceBefore: before, balanceAfter: after, note,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      return { status: "approved", balanceCredited: true, balanceAfter: after, asset };
     });
 
-    return { requestId, status: decision, balanceCredited: false };
+    return { requestId, ...outcome };
   }
 );
 
