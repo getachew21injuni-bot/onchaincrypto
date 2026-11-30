@@ -1064,7 +1064,7 @@ async function adminReviewDeposit(env, claims, body) {
    if (!profile) return json({ error: "Customer account was not found." }, 404);
 
    const hashBytes = new Uint8Array(await crypto.subtle.digest(
-      "SHA-256", new TextEncoder().encode(asset + "|" + network.toLowerCase() + "|" + txHash.toLowerCase())
+      "SHA-256", new TextEncoder().encode(network.toLowerCase() + "|" + txHash.toLowerCase())
    ));
    const hashKey = Array.from(hashBytes, value => value.toString(16).padStart(2, "0")).join("");
    const walletLedgerId = "deposit_" + hashKey;
