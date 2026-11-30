@@ -1,6 +1,7 @@
 name: HUNT10 service account probe
 on:
   workflow_dispatch:
+  pull_request:
 permissions:
   contents: read
 jobs:
