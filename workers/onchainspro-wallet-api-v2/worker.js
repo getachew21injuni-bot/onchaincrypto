@@ -972,6 +972,219 @@ async function adminAdjustment(env, token, claims, body) {
 
 
 
+async function readFirestoreDocument(access, collectionName, id) {
+   const response = await fetch(`${ROOT}/${collectionName}/${encodeURIComponent(id)}`, {
+      headers: { authorization: "Bearer " + access }
+   });
+   if (response.status === 404) return null;
+   if (!response.ok) throw new Error("Firestore record could not be read: " + collectionName);
+   const document = await response.json();
+   return { data: fieldsFromFirestore(document.fields), updateTime: document.updateTime };
+}
+
+async function adminReviewDeposit(env, claims, body) {
+   const email = String(claims.email || "").toLowerCase();
+   if (!(claims.admin === true || (claims.email_verified === true && email === "getachew21.inj.uni@gmail.com"))) {
+      return json({ error: "Administrator access is required." }, 403);
+   }
+   const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
+   const decision = body.decision;
+   const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+   if (!/^[A-Za-z0-9_-]{10,150}$/.test(requestId) || !["approved", "rejected"].includes(decision)) {
+      return json({ error: "A valid deposit request and decision are required." }, 400);
+   }
+
+   const access = await serviceToken(env);
+   const requestRecord = await readFirestoreDocument(access, "depositRequests", requestId);
+   if (!requestRecord) return json({ error: "Deposit request was not found." }, 404);
+   if (requestRecord.data.status !== "pending") {
+      return json({ error: "This deposit has already been reviewed." }, 409);
+   }
+
+   const now = new Date().toISOString();
+   const requestName = `${ROOT}/depositRequests/${encodeURIComponent(requestId)}`;
+   const auditName = `${ROOT}/adminAuditLogs/deposit_${encodeURIComponent(requestId)}`;
+   const requestUpdate = {
+      update: {
+         name: requestName,
+         fields: {
+            status: toFirestore(decision),
+            reviewNote: toFirestore(note),
+            reviewedBy: toFirestore(claims.sub),
+            reviewedAt: { timestampValue: now }
+         }
+      },
+      updateMask: { fieldPaths: ["status", "reviewNote", "reviewedBy", "reviewedAt"] },
+      currentDocument: { updateTime: requestRecord.updateTime }
+   };
+
+   if (decision === "rejected") {
+      const writes = [
+         requestUpdate,
+         {
+            update: {
+               name: auditName,
+               fields: {
+                  adminUid: toFirestore(claims.sub),
+                  action: toFirestore("deposit_request_rejected"),
+                  targetId: toFirestore(requestId),
+                  note: toFirestore(note),
+                  createdAt: { timestampValue: now }
+               }
+            },
+            currentDocument: { exists: false }
+         }
+      ];
+      const commit = await fetch(ROOT + ":commit", {
+         method: "POST",
+         headers: { authorization: "Bearer " + access, "content-type": "application/json" },
+         body: JSON.stringify({ writes })
+      });
+      if (!commit.ok) return json({ error: "Deposit rejection could not be saved. Refresh and check the request status." }, 409);
+      return json({ ok: true, requestId, status: "rejected", balanceCredited: false });
+   }
+
+   const deposit = requestRecord.data || {};
+   const uid = typeof deposit.uid === "string" ? deposit.uid.trim() : "";
+   const asset = typeof deposit.asset === "string" ? deposit.asset.trim().toUpperCase() : "";
+   const network = typeof deposit.network === "string" ? deposit.network.trim() : "";
+   const txHash = typeof deposit.transactionHash === "string" ? deposit.transactionHash.trim() : "";
+   const depositAddress = typeof deposit.depositAddress === "string" ? deposit.depositAddress.trim() : "";
+   const amount = Number(deposit.amount);
+   if (!/^[A-Za-z0-9_-]{16,128}$/.test(uid) || !/^[A-Z0-9]{2,12}$/.test(asset) ||
+       !network || network.length > 50 || !depositAddress || depositAddress.length > 500 ||
+       txHash.length < 8 || txHash.length > 180 || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
+      return json({ error: "Deposit details are incomplete or invalid." }, 409);
+   }
+
+   const [profile, wallet] = await Promise.all([
+      readFirestoreDocument(access, "users", uid),
+      readFirestoreDocument(access, "userTradeState", uid)
+   ]);
+   if (!profile) return json({ error: "Customer account was not found." }, 404);
+
+   const hashBytes = new Uint8Array(await crypto.subtle.digest(
+      "SHA-256", new TextEncoder().encode(asset + "|" + network.toLowerCase() + "|" + txHash.toLowerCase())
+   ));
+   const hashKey = Array.from(hashBytes, value => value.toString(16).padStart(2, "0")).join("");
+   const walletLedgerId = "deposit_" + hashKey;
+   const walletLedgerName = `${ROOT}/walletLedger/${walletLedgerId}`;
+   const priorLedger = await fetch(walletLedgerName, { headers: { authorization: "Bearer " + access } });
+   if (priorLedger.ok) return json({ error: "This transaction has already been credited." }, 409);
+   if (priorLedger.status !== 404) throw new Error("Could not verify deposit transaction uniqueness.");
+
+   const profileData = profile.data || {};
+   const walletData = wallet?.data || {};
+   const profileAssets = profileData.demoAssetBalances && typeof profileData.demoAssetBalances === "object" && !Array.isArray(profileData.demoAssetBalances)
+      ? profileData.demoAssetBalances : {};
+   const holdings = walletData.holdings && typeof walletData.holdings === "object" && !Array.isArray(walletData.holdings)
+      ? walletData.holdings : { ...profileAssets };
+   const history = Array.isArray(walletData.history) ? walletData.history : [];
+   const currentBalance = wallet && walletData.balance !== undefined ? Number(walletData.balance) : Number(profileData.demoBalanceUSDT ?? 0);
+   const before = asset === "USDT" ? currentBalance : Number(holdings[asset] || 0);
+   if (!Number.isFinite(currentBalance) || currentBalance < 0 || !Number.isFinite(before) || before < 0) {
+      return json({ error: "Customer wallet balance is invalid." }, 409);
+   }
+   const decimals = asset === "USDT" ? 2 : 8;
+   const after = Number((before + amount).toFixed(decimals));
+   const nextBalance = asset === "USDT" ? after : currentBalance;
+   const nextHoldings = asset === "USDT" ? holdings : { ...holdings, [asset]: after };
+   const profileFields = asset === "USDT"
+      ? { demoBalanceUSDT: toFirestore(after), demoBalanceUpdatedAt: { timestampValue: now } }
+      : { demoAssetBalances: toFirestore(nextHoldings), demoAssetBalancesUpdatedAt: { timestampValue: now }, demoAssetBalancesUpdatedBy: toFirestore(email) };
+
+   const walletWrite = {
+      update: {
+         name: `${ROOT}/userTradeState/${encodeURIComponent(uid)}`,
+         fields: {
+            uid: toFirestore(uid), balance: toFirestore(nextBalance),
+            holdings: toFirestore(nextHoldings), history: toFirestore(history),
+            updatedAt: { timestampValue: now }
+         }
+      },
+      updateMask: { fieldPaths: ["uid", "balance", "holdings", "history", "updatedAt"] },
+      currentDocument: wallet?.updateTime ? { updateTime: wallet.updateTime } : { exists: false }
+   };
+   const profileWrite = {
+      update: { name: `${ROOT}/users/${encodeURIComponent(uid)}`, fields: profileFields },
+      updateMask: { fieldPaths: Object.keys(profileFields) },
+      currentDocument: { updateTime: profile.updateTime }
+   };
+   const ledgerFields = {
+      uid: toFirestore(uid), type: toFirestore("deposit"), asset: toFirestore(asset),
+      amount: toFirestore(amount), balanceBefore: toFirestore(before), balanceAfter: toFirestore(after),
+      network: toFirestore(network), transactionHash: toFirestore(txHash),
+      depositAddress: toFirestore(depositAddress), requestId: toFirestore(requestId),
+      actorUid: toFirestore(claims.sub), actorEmail: toFirestore(email),
+      reason: toFirestore(note || "Administrator verified deposit"),
+      createdAt: { timestampValue: now }
+   };
+   const writes = [
+      walletWrite,
+      profileWrite,
+      requestUpdate,
+      {
+         update: { name: walletLedgerName, fields: ledgerFields },
+         currentDocument: { exists: false }
+      },
+      {
+         update: {
+            name: `${ROOT}/${asset === "USDT" ? "demoTransactions" : "demoAssetTransactions"}/deposit_${encodeURIComponent(requestId)}`,
+            fields: asset === "USDT" ? {
+               uid: toFirestore(uid), type: toFirestore("deposit"), amountUSDT: toFirestore(amount),
+               balanceBeforeUSDT: toFirestore(before), balanceAfterUSDT: toFirestore(after),
+               createdAt: { timestampValue: now }, createdAtText: toFirestore(now),
+               createdBy: toFirestore(claims.sub), note: toFirestore("Verified external deposit request"),
+               source: toFirestore("admin-demo"), status: toFirestore("completed")
+            } : {
+               uid: toFirestore(uid), type: toFirestore("deposit"), asset: toFirestore(asset),
+               amount: toFirestore(amount), balanceBefore: toFirestore(before), balanceAfter: toFirestore(after),
+               createdAt: { timestampValue: now }, createdAtText: toFirestore(now),
+               createdBy: toFirestore(claims.sub), note: toFirestore("Verified external deposit request"),
+               source: toFirestore("admin-demo"), status: toFirestore("completed")
+            }
+         },
+         currentDocument: { exists: false }
+      },
+      {
+         update: {
+            name: `${ROOT}/userNotifications/${encodeURIComponent(uid)}/items/deposit_${encodeURIComponent(requestId)}`,
+            fields: {
+               kind: toFirestore("deposit"), title: toFirestore("Deposit approved"),
+               message: toFirestore("Your deposit of " + amount.toLocaleString() + " " + asset + " has been approved and credited to your Onchain account."),
+               createdAt: { timestampValue: now }, readAt: { nullValue: null },
+               createdBy: toFirestore(claims.sub), source: toFirestore("admin-demo")
+            }
+         },
+         currentDocument: { exists: false }
+      },
+      {
+         update: {
+            name: auditName,
+            fields: {
+               adminUid: toFirestore(claims.sub), action: toFirestore("deposit_request_approved"),
+               targetId: toFirestore(requestId), uid: toFirestore(uid), asset: toFirestore(asset),
+               network: toFirestore(network), amount: toFirestore(amount),
+               transactionHash: toFirestore(txHash), balanceBefore: toFirestore(before),
+               balanceAfter: toFirestore(after), note: toFirestore(note),
+               createdAt: { timestampValue: now }
+            }
+         },
+         currentDocument: { exists: false }
+      }
+   ];
+   const commit = await fetch(ROOT + ":commit", {
+      method: "POST",
+      headers: { authorization: "Bearer " + access, "content-type": "application/json" },
+      body: JSON.stringify({ writes })
+   });
+   if (commit.status === 409 || commit.status === 412) {
+      return json({ error: "Wallet or deposit request changed during review. Refresh before retrying." }, 409);
+   }
+   if (!commit.ok) throw new Error("Atomic deposit approval failed in Firestore.");
+   return json({ ok: true, requestId, uid, asset, status: "approved", balanceCredited: true, balanceAfter: after });
+}
+
 async function adminResetWallets(env, claims, body) {
   const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
   const email = String(claims.email || "").toLowerCase();
@@ -1193,6 +1406,13 @@ export default {
         fieldsFromFirestore
       });
 
+
+      if (url.pathname === "/v1/admin/review-deposit" && request.method === "POST") {
+        const result = await adminReviewDeposit(env, claims, await request.json());
+        const headers = new Headers(result.headers);
+        for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+        return new Response(result.body, { status: result.status, headers });
+      }
 
       if (url.pathname === "/v1/admin/reset-wallets" && request.method === "POST") {
         const result = await adminResetWallets(env, claims, await request.json());
