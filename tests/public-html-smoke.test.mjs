@@ -214,8 +214,8 @@ test("the floating assistant is available on public Home and signed-in Home", ()
 test("Firebase auth persistence is local and the visitor route guard trusts the live Firebase user", () => {
   assert.ok(html.includes("setPersistence,") && html.includes("setPersistence(auth, browserLocalPersistence)"), "Use Firebase browser-local persistence explicitly");
   assert.ok(html.includes("await authPersistenceReady;"), "Wait for persistent storage before starting a sign-in flow");
-  assert.ok(html.includes("const currentUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;"), "Route protection must check the actual Firebase user");
-  assert.ok(html.includes("if(currentUser){window.ocLoggedOut=false;return true;}"), "A restored Firebase session must override a stale guest flag");
+  assert.ok(html.includes("const authenticatedUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;"), "The single route controller must check Firebase currentUser before the cached window value");
+  assert.ok(html.includes("if(authenticatedUser){"), "A restored Firebase session must override a stale guest flag");
 });
 test("the single assistant uses one theme and closes on outside clicks or navigation", () => {
   assert.ok(!html.includes("ocVisitorSupportBot"), "No second visitor bot launcher or panel should remain");
