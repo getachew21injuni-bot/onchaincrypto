@@ -3669,14 +3669,33 @@ function openHomeAfterAuth() {
   window.ocPendingPage = null;
   document.documentElement.classList.remove("oc-auth-pending");
   document.body.classList.remove("oc-logged-out", "oc-auth-screen", "oc-register-mode", "oc-visitor-mode");
-  window.ocSetAuthScreenVisibility?.(true);
+  // UI visibility helpers are secondary: they must never prevent a confirmed
+  // Firebase session from reaching the signed-in platform.
+  try { window.ocSetAuthScreenVisibility?.(true); }
+  catch (error) { console.warn("Auth screen visibility helper failed:", error); }
   const routeNames = new Set(["home","markets","trade","browser","wallet","deposit","withdraw","transfer","convert","history","profile","financial","kyc","notifications","support","admin","copytrading"]);
   const requestedPage = String(location.hash || "").replace(/^#/, "").toLowerCase();
   const destinationPage = routeNames.has(requestedPage) ? requestedPage : "home";
-  if (typeof window.__ocNavigatePage === "function") {
-    window.__ocNavigatePage(destinationPage, { noStack: true, keepScroll: true });
-  } else if (typeof window.showPage === "function") {
-    window.showPage(destinationPage);
+  let routed = false;
+  try {
+    if (typeof window.__ocNavigatePage === "function") {
+      window.__ocNavigatePage(destinationPage, { noStack: true, keepScroll: true });
+      routed = true;
+    } else if (typeof window.showPage === "function") {
+      window.showPage(destinationPage);
+      routed = true;
+    }
+  } catch (error) {
+    console.error("Authenticated page routing failed:", error);
+  }
+  // Last-resort visual fallback if a legacy navigation callback throws.
+  if (!routed) {
+    document.querySelectorAll("main > section[id^='page-']").forEach(section => {
+      const active = section.id === "page-" + destinationPage;
+      section.classList.toggle("hidden", !active);
+      if (active) section.removeAttribute("hidden");
+      else section.setAttribute("hidden", "");
+    });
   }
   if (typeof window.refreshProfileAccountInfo === "function") {
     try { window.refreshProfileAccountInfo(); } catch (_) {}
@@ -3850,7 +3869,9 @@ document.getElementById("signInForm").addEventListener("submit", async (event) =
     // Firebase has confirmed the session: leave the sign-in screen immediately.
     const signedInUser = credential.user;
     window.onchaincryptoCurrentUser = signedInUser;
-    // The central Firebase auth observer is the only login-success router.
+    // signInWithEmailAndPassword has resolved: Firebase has confirmed this user.
+    // Open Home now instead of waiting for a later observer callback.
+    openHomeAfterAuth();
     if (status) status.textContent = "Welcome back, " + (signedInUser.displayName || signedInUser.email || signedInUser.phoneNumber || "user") + ".";
     // Profile reads/writes continue in the background and cannot keep the login
     // form visible or delay access to the signed-in platform.
@@ -4122,7 +4143,20 @@ onAuthStateChanged(auth, (reportedUser) => {
   window.ocTradeCloudReadyUid=null;
   const previousUser = window.onchaincryptoCurrentUser || null;
   window.onchaincryptoCurrentUser = user || null;
-  if (user) { window.ocLoggedOut = false; window.__ocSignedOutHistoryBoundary=false; document.documentElement.classList.remove("oc-auth-pending"); document.body.classList.remove("oc-logged-out"); window.ocSetAuthScreenVisibility?.(true); void restoreCloudTradeState(user); void loadMyDepositRequests(user); void (async () => {
+  if (user) {
+    // Route first. Profile, wallet, referral and notification work must not
+    // block the user from seeing Home after Firebase confirms authentication.
+    try { openHomeAfterAuth(); }
+    catch (error) { console.error("Could not open Home after auth-state confirmation:", error); }
+    window.ocLoggedOut = false;
+    window.__ocSignedOutHistoryBoundary = false;
+    document.documentElement.classList.remove("oc-auth-pending");
+    document.body.classList.remove("oc-logged-out");
+    try { window.ocSetAuthScreenVisibility?.(true); }
+    catch (error) { console.warn("Auth screen visibility helper failed:", error); }
+    void restoreCloudTradeState(user);
+    void loadMyDepositRequests(user);
+    void (async () => {
     await loadSavedUserProfile(user);
     // Legacy cloud credits are no longer copied into customer wallet views.
     try { await saveBasicUserProfile(user); }
@@ -4132,9 +4166,11 @@ onAuthStateChanged(auth, (reportedUser) => {
       if (profileStatus) profileStatus.textContent = "Cloud profile sync failed (" + (error?.code || "connection error") + "). Check Firestore rules and deployment.";
     }
   })(); }
-   if (typeof window.ocRefreshReferral === "function") window.ocRefreshReferral(user || null);
-   if (user) { openHomeAfterAuth(); }
-    else {
+   if (typeof window.ocRefreshReferral === "function") {
+     try { window.ocRefreshReferral(user || null); }
+     catch (error) { console.warn("Referral refresh deferred:", error); }
+   }
+    if (!user) {
       // Signed-out visitors land on the public market; authentication opens only when requested.
       window.ocPendingPage = null;
       window.ocLoggedOut = true;
