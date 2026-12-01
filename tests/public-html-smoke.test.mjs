@@ -141,6 +141,15 @@ test("OnChainSpro uses one authoritative auth observer for login state and route
   assert.ok(html.includes("const guest=window.ocLoggedOut===true&&!authenticatedUser;"), "The central router must enforce the private-page sign-in rule");
 });
 
+test("all OnChain navigation uses one Firebase-authoritative router", () => {
+  assert.ok(html.includes('function showPage(page){\n  // Keep every in-module navigation request on the same authoritative router.'), "Legacy in-module navigation must delegate to the central router");
+  assert.ok(html.includes('return window.__ocNavigatePage(page);'), "All in-module page changes must use the central router");
+  assert.ok(!html.includes('function showPage(page){const guest='), "The legacy guest-aware router must not remain");
+  assert.ok(!html.includes('id="oc-login-first-logout-guard"'), "The separate login click/pageshow guard must be removed");
+  assert.ok(html.includes('const authenticatedUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;'), "The central router must trust Firebase currentUser before the cached window value");
+  assert.ok(html.includes('window.ocSetAuthScreenVisibility?.(true);'), "A confirmed login must expose signed-in pages before routing Home");
+});
+
 test("authentication navigation controls have one click handler each", () => {
   for (const id of ["mobileRegisterBtn", "signin-nav", "showRegisterBtn", "registerLoginBtn"]) {
     const handlers = [...html.matchAll(new RegExp("getElementById\\(['\\\"]" + id + "['\\\"]\\)\\??\\.addEventListener\\(['\\\"]click['\\\"]", "g"))];
