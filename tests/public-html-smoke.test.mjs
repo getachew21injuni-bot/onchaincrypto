@@ -258,16 +258,17 @@ test("the single assistant uses one theme and closes on outside clicks or naviga
   assert.ok(html.includes('window.addEventListener("hashchange",closeAssistant)'), "Hash navigation must close the assistant");
 });
 
-test("one Home-only assistant has agent contact and no direct email link", () => {
-  assert.ok(supportChat.includes("if(!user||user.isAnonymous){body.innerHTML="), "Visitors must sign in before agent tickets can be created");
-  assert.ok(supportChat.includes('id="oc-agent">Talk to an agent</button>'), "Talk to an agent must be visible in the one shared assistant");
-  assert.ok(supportChat.includes("if(u&&!u.isAnonymous)offT=onSnapshot"), "Only signed-in accounts should subscribe to their support conversations");
+test("one Home-only support chat opens the agent conversation directly", () => {
+  assert.ok(supportChat.includes('if(!user||user.isAnonymous)body.insertAdjacentHTML'), "Visitors must sign in before sending a private support message");
+  assert.ok(supportChat.includes("function showHome()"), "The support entry point must load the customer's existing conversation");
+  assert.ok(supportChat.includes("function newTicket()"), "A new conversation must be available when no active thread exists");
+  assert.ok(supportChat.includes('if(u&&!u.isAnonymous)offT=onSnapshot'), "Only signed-in accounts should subscribe to their support conversations");
   assert.ok(supportChat.includes('source:"website-chat"'), "Signed-in support tickets must retain the existing admin inbox source");
-  assert.ok(supportChat.includes("function isHomeSurfaceVisible()"), "The assistant must be limited to Home and visitor Home");
-  assert.ok(supportChat.includes("btn.style.display=visible?\"flex\":\"none\""), "The launcher must hide outside Home");
-  assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("support@onchainspro.com"), "The floating assistant must contain no direct email contact");
-  assert.ok(admin.includes("mailto:support@onchainspro.com"), "Direct email support must be available in the Admin Email section");
-  assert.ok(!supportChat.includes("ocSubmitGuestSupport"), "The old separate visitor ticket workflow must not be used by the shared assistant");
+  assert.ok(supportChat.includes("function isHomeSurfaceVisible()"), "The support launcher must remain limited to Home and visitor Home");
+  assert.ok(supportChat.includes("btn.style.display=visible?\\"flex\\":\\"none\\""), "The launcher must hide outside Home");
+  assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("support@onchainspro.com"), "The support chat must contain no direct email contact");
+  assert.ok(admin.includes("mailto:support@onchainspro.com"), "Direct email support must remain available in the Admin Email section");
+  assert.ok(!supportChat.includes("ocSubmitGuestSupport"), "The old separate visitor ticket workflow must not be used");
 });
 
 
