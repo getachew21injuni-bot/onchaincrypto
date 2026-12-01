@@ -176,7 +176,9 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
         if(!buy||!sell||buy.data.status!=="open"||sell.data.status!=="open") break;
         const [buyer,seller]=await Promise.all([walletFor(access,buy.data.uid),walletFor(access,sell.data.uid)]);
         try {
-          if(await applyFill(access,{...buy,id:buyId},{...sell,id:sellId},buyer.wallet,seller.wallet,candidate.limitPrice)) filled++;
+          const incomingIsMaker=Date.parse(data.createdAt||0)<=Date.parse(candidate.createdAt||0);
+          const makerPrice=incomingIsMaker?data.limitPrice:candidate.limitPrice;
+          if(await applyFill(access,{...buy,id:buyId},{...sell,id:sellId},buyer.wallet,seller.wallet,makerPrice)) filled++;
           break;
         } catch(error) { if(error.message!=="ORDER_CONFLICT"||attempt===2) break; }
       }
