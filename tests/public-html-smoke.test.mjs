@@ -26,6 +26,14 @@ test("Admin activity records signed-in page views, button clicks, and every rest
 });
 
 
+test("Admin support inbox puts the newest conversation first and displays activity times", () => {
+  const supportAdmin = readFileSync("public/support-admin.js", "utf8");
+  assert.ok(supportAdmin.includes("timestampMillis(b.updatedAt||b.createdAt)-timestampMillis(a.updatedAt||a.createdAt)"), "Conversations must sort by latest activity, newest first");
+  assert.ok(supportAdmin.includes("Last activity: "), "Each conversation must display its latest activity time");
+  assert.ok(supportAdmin.includes("formatInboxTime(m.createdAt)"), "Each message must display its sent time");
+  assert.ok(supportAdmin.includes('onSnapshot(query(collection(db,"supportTickets"),limit(100))'), "The inbox must update live when a new message arrives");
+});
+
 test("Admin deposit receipts open in the in-page viewer", () => {
   assert.ok(admin.includes('class="oc-receipt-open"'), "Receipt preview must use an in-page viewer trigger");
   assert.ok(!admin.includes('target="_blank" rel="noopener noreferrer" title="Open full payment screenshot"'), "Receipt clicks must not open a separate browser tab");
