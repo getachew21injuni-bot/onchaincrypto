@@ -465,3 +465,12 @@ test("KYC documents use private Firestore storage without Firebase Storage", () 
   assert.ok(admin.includes("getDoc(doc(db,'kycSubmissions',record.id,'documents',spec.side))"), "Admin review must fetch each ID image only when details are opened");
   assert.ok(!admin.includes("firebase-storage.js") && !admin.includes("getBytes("), "The admin review must not depend on Firebase Storage");
 });
+
+test("Firebase module initializes Firestore before publishing its shared helpers", () => {
+  const authModuleStart = html.indexOf('window.ocFirebaseModuleStarted = true;');
+  const dbDeclaration = html.indexOf("const db = getFirestore(app);", authModuleStart);
+  const firestoreExport = html.indexOf("window.ocDepositFirestore = { db, collection, getDocs, addDoc, query, where, limit, serverTimestamp };", authModuleStart);
+  assert.ok(authModuleStart >= 0, "Expected the Firebase module startup marker");
+  assert.ok(dbDeclaration > authModuleStart, "Firestore must be initialized inside the Firebase module");
+  assert.ok(firestoreExport > dbDeclaration, "Do not reference the const db binding before its initialization");
+});

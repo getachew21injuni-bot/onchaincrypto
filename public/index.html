@@ -3303,7 +3303,6 @@ try {
 // the entire application module on authStateReady() or a persistence migration:
 // either can stall on a browser's local storage/IndexedDB and freeze the login UI.
 window.ocFirebaseAuth = auth;
-window.ocDepositFirestore = { db, collection, getDocs, addDoc, query, where, limit, serverTimestamp };
 window.ocAuthPersistenceConfirmed = false;
 // Explicitly select device-local persistence even when Auth had to be reused
 // from an earlier Firebase module. Each device keeps its own session until logout.
@@ -3335,6 +3334,8 @@ let ocAuthReadyResolved = false;
 window.ocAuthReady = new Promise(resolve => { resolveOcAuthReady = resolve; });
 
 const db = getFirestore(app);
+// Publish Firestore helpers only after db has been initialized (const is in the temporal dead zone before this line).
+window.ocDepositFirestore = { db, collection, getDocs, addDoc, query, where, limit, serverTimestamp };
 window.ocLogUserActivity = async function(eventType, extra = {}) {
   const user = auth.currentUser;
   const allowed = ["login","logout","registration","profile_update","kyc_submit","deposit_request","withdrawal_request","support_message"];
