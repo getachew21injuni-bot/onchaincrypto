@@ -1,0 +1,54 @@
+/* OnChainSpro admin gold + Binance visual layer.
+   Additive presentation only: all data-view hooks, controls and handlers stay intact. */
+:root{
+  --oc-admin-premium-gold:#f0b90b;
+  --oc-admin-deposit:#0ecb81;--oc-admin-withdraw:#f6465d;
+  --oc-admin-send:#159cff;--oc-admin-edit:#2878ee;
+}
+body{
+  background-image:
+    radial-gradient(ellipse at 10% 0%,rgba(240,185,11,.09),transparent 34%),
+    radial-gradient(ellipse at 92% 8%,rgba(247,147,26,.07),transparent 35%),
+    linear-gradient(180deg,#0b0e11 0%,#111318 58%,#090c11 100%);
+}
+.topbar{border-bottom-color:rgba(240,185,11,.24)}
+.brand small{color:#d9ad55}
+.nav button.active{
+  color:#211907;
+  background:linear-gradient(120deg,#f0b90b,#d9ad55);
+  border-color:#ffe08a;
+  box-shadow:0 5px 16px rgba(240,185,11,.18);
+}
+.nav button.active .ico{color:#211907}
+.nav button:hover{border-color:rgba(240,185,11,.35);background:rgba(240,185,11,.08)}
+.pill{background:#a77a14;color:#fff4d1}
+.quick-grid .quick{
+  border-color:#3a3424;
+  background:linear-gradient(145deg,#1b1e24,#12151a);
+  box-shadow:0 10px 26px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025);
+}
+.quick-grid .quick:hover{border-color:#d9ad55;box-shadow:0 14px 30px rgba(0,0,0,.28)}
+.quick-grid .quick[data-view="Deposits"] .qicon{background:#123d30;color:#0ecb81}
+.quick-grid .quick[data-view="Withdrawals"] .qicon{background:#40202a;color:#ff7183}
+.quick-grid .quick[data-view="Transfers"] .qicon{background:#142f4c;color:#58b9ff}
+.quick-grid .quick[data-view="Assets"] .qicon{background:#3c3015;color:#f0b90b}
+.quick-grid .quick[data-view="History"] .qicon{background:#27313d;color:#b9c5d3}
+.nav button[data-view="Deposits"] .ico{color:#0ecb81}
+.nav button[data-view="Withdrawals"] .ico{color:#f6465d}
+.nav button[data-view="Transfers"] .ico{color:#159cff}
+.nav button[data-view="KYC"] .ico{color:#a78bfa}
+.nav button[data-view="Support"] .ico{color:#22d3ee}
+.nav button[data-view="Assets"] .ico{color:#f0b90b}
+.status{border-color:rgba(14,203,129,.35);background:#10372f;color:#6ee7b7}
+.content-panel,.stat{border-color:#343a40;background:linear-gradient(145deg,#181a20,#12151a)}
+.table-wrap{border-color:#343a40}
+th{background:#20242c;color:#d9ad55}
+.icon-btn:focus-visible,.nav button:focus-visible{outline:2px solid #f0b90b;outline-offset:3px}
+#adminSignOut{background:#343a40;border-color:#56606b}
+#refreshBtn{background:#26313e;border-color:#526174;color:#e6edf5}
+#notifyBtn{background:#322650;border-color:#66519a;color:#e3d8ff}
+#adminSignIn{background:linear-gradient(110deg,#f0b90b,#d9ad55)!important;border-color:#ffe08a!important;color:#211907!important}
+@media(max-width:700px){
+  aside{border-bottom-color:rgba(240,185,11,.2)}
+  .nav button.active{box-shadow:inset 0 -2px #fff0b3}
+}
