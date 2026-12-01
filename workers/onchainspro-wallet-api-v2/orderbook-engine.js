@@ -65,7 +65,7 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
           {fieldFilter:{field:{fieldPath:"status"},op:"EQUAL",value:{stringValue:"open"}}},
           {fieldFilter:{field:{fieldPath:"side"},op:"EQUAL",value:{stringValue:side}}}
         ]}},
-        limit:100
+        limit:1000
       }})
     });
     if (!response.ok) throw new Error("The order book could not be loaded.");
@@ -244,7 +244,7 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
     const response=await fetch(ROOT+":runQuery",{method:"POST",headers:{authorization:"Bearer "+access,"content-type":"application/json"},
       body:JSON.stringify({structuredQuery:{from:[{collectionId:"exchangeOrders"}],
         where:{fieldFilter:{field:{fieldPath:"status"},op:"EQUAL",value:{stringValue:"open"}}},
-        limit:100}})});
+        limit:1000}})});
     if(!response.ok) throw new Error("Open exchange orders could not be scanned.");
     const rows=await response.json(),items=(Array.isArray(rows)?rows:[]).filter(x=>x.document);
     let fills=0;
