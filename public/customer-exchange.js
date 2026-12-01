@@ -2,7 +2,7 @@
 // The Worker is authoritative for authentication, reservations, matching and settlement.
 (function(){
   "use strict";
-  const API="https://onchainspro-wallet-api-v2.getachew21.inj-uni.workers.dev";
+  const API="https://onchainspro-wallet-api-v2.getachew21-inj-uni.workers.dev";
   const $=id=>document.getElementById(id);
   const esc=value=>String(value??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt=value=>Number(value||0).toLocaleString(undefined,{maximumFractionDigits:8});
