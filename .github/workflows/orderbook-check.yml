@@ -1,0 +1,34 @@
+name: Customer exchange checks
+
+on:
+  pull_request:
+    paths:
+      - "workers/onchainspro-wallet-api-v2/**"
+      - "public/customer-exchange.js"
+      - "public/index.html"
+      - "public/admin.html"
+      - "tests/orderbook-engine.test.mjs"
+      - "package.json"
+      - ".github/workflows/orderbook-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  orderbook:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check Worker and browser JavaScript syntax
+        run: |
+          node --check workers/onchainspro-wallet-api-v2/worker.js
+          node --check workers/onchainspro-wallet-api-v2/orderbook-engine.js
+          node --check public/customer-exchange.js
+      - name: Run limit order validation and matching tests
+        run: npm run test:orderbook
