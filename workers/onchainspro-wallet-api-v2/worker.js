@@ -1,4 +1,5 @@
 import { createTradeEngine } from "./trade-engine.js";
+import { createOrderBookEngine } from "./orderbook-engine.js";
 
 
 
@@ -1406,6 +1407,38 @@ export default {
       });
 
 
+
+      const orderBook = createOrderBookEngine({
+        ROOT,
+        serviceToken: () => serviceToken(env),
+        toFirestore,
+        fieldsFromFirestore
+      });
+
+      // The customer exchange has an independent switch; Quick Trade is unchanged.
+      if (url.pathname.startsWith("/v1/exchange/") && env.ORDER_BOOK_ENABLED !== "true") {
+        return json({ error: "Customer exchange is not enabled yet." }, 503, cors);
+      }
+      if (url.pathname === "/v1/exchange/orders" && request.method === "POST") {
+        return json(await orderBook.place(claims.sub, await request.json()), 201, cors);
+      }
+      if (url.pathname === "/v1/exchange/orders" && request.method === "GET") {
+        return json(await orderBook.list(claims.sub), 200, cors);
+      }
+      if (url.pathname.startsWith("/v1/exchange/orders/") && url.pathname.endsWith("/cancel") && request.method === "POST") {
+        const orderId = url.pathname.slice("/v1/exchange/orders/".length, -"/cancel".length);
+        if (!/^[A-Za-z0-9_-]{16,80}$/.test(orderId)) return json({ error: "Invalid order ID." }, 400, cors);
+        return json(await orderBook.cancel(claims.sub, orderId), 200, cors);
+      }
+      if (url.pathname === "/v1/admin/exchange-orders" && request.method === "GET") {
+        const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+        const email = String(claims.email || "").toLowerCase();
+        if (!(claims.admin === true || (claims.email_verified === true && admins.includes(email)))) {
+          return json({ error: "Administrator access is required." }, 403, cors);
+        }
+        return json({ orders: await orderBook.adminList(), asOf: new Date().toISOString() }, 200, cors);
+      }
+
       if (url.pathname === "/v1/admin/review-deposit" && request.method === "POST") {
         const result = await adminReviewDeposit(env, claims, await request.json());
         const headers = new Headers(result.headers);
@@ -1552,5 +1585,14 @@ export default {
       fieldsFromFirestore
     });
     ctx.waitUntil(trades.settleDue());
+    if (env.ORDER_BOOK_ENABLED === "true") {
+      const orderBook = createOrderBookEngine({
+        ROOT,
+        serviceToken: () => serviceToken(env),
+        toFirestore,
+        fieldsFromFirestore
+      });
+      ctx.waitUntil(orderBook.sweep());
+    }
   }
 };
