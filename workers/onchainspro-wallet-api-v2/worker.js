@@ -1212,6 +1212,9 @@ async function adminResetWallets(env, claims, body) {
   const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
   const email = String(claims.email || "").toLowerCase();
   if (!(claims.admin === true || (claims.email_verified === true && email && admins.includes(email)))) return json({ error: "Administrator access is required." }, 403);
+  if (env.ORDER_BOOK_ENABLED === "true") {
+    return json({ error: "Bulk wallet reset is paused while the customer exchange is enabled. Cancel open orders and use the audited account controls instead." }, 409);
+  }
   const uids = Array.isArray(body.uids) ? [...new Set(body.uids)] : [];
   const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 240) : "";
   const batchId = typeof body.batchId === "string" ? body.batchId.trim() : "";
