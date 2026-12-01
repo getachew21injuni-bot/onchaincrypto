@@ -560,7 +560,7 @@ export const supportGreetingReply = onDocumentCreated(
     const message = event.data?.data();
     if (!message || message.senderRole !== "customer") return;
     const incoming = String(message.text || "").trim();
-    if (!/^(hi|hey|hello|good morning|good afternoon|good evening)[!.?,\\s]*$/i.test(incoming)) return;
+    if (!/^(hi|hey|hello|good morning|good afternoon|good evening)[!.?,\s]*$/i.test(incoming)) return;
 
     const ticketRef = db.collection("supportTickets").doc(event.params.ticketId);
     const replyRef = ticketRef.collection("messages").doc();
