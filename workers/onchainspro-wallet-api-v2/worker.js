@@ -1223,25 +1223,27 @@ async function adminResetWallets(env, claims, body) {
   }
   const access = await serviceToken(env);
   // Do not reset a wallet while customer exchange funds or assets are reserved in open orders.
-  const openOrdersResponse = await fetch(ROOT + ":runQuery", {
-    method: "POST",
-    headers: { authorization: "Bearer " + access, "content-type": "application/json" },
-    body: JSON.stringify({ structuredQuery: {
-      from: [{ collectionId: "exchangeOrders" }],
-      where: { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "open" } } },
-      limit: 1000
-    } })
-  });
-  if (!openOrdersResponse.ok) throw new Error("Could not verify customer exchange reservations before wallet reset.");
-  const openOrderRows = await openOrdersResponse.json();
-  const selectedOpenOrders = (Array.isArray(openOrderRows) ? openOrderRows : [])
-    .filter(row => row.document)
-    .map(row => fieldsFromFirestore(row.document.fields))
-    .filter(order => uids.includes(order.uid));
-  if (selectedOpenOrders.length) {
+  const openOrdersByUser = await Promise.all(uids.map(async uid => {
+    const response = await fetch(ROOT + ":runQuery", {
+      method: "POST",
+      headers: { authorization: "Bearer " + access, "content-type": "application/json" },
+      body: JSON.stringify({ structuredQuery: {
+        from: [{ collectionId: "exchangeOrders" }],
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: uid } } },
+        limit: 1000
+      } })
+    });
+    if (!response.ok) throw new Error("Could not verify customer exchange reservations before wallet reset.");
+    const rows = await response.json();
+    return (Array.isArray(rows) ? rows : []).filter(row => row.document)
+      .map(row => fieldsFromFirestore(row.document.fields))
+      .filter(order => order.status === "open");
+  }));
+  const openOrderCount = openOrdersByUser.reduce((total, rows) => total + rows.length, 0);
+  if (openOrderCount) {
     return json({
       error: "Wallet reset was stopped because selected customers have open exchange orders. Cancel those orders and retry.",
-      openOrderCount: selectedOpenOrders.length
+      openOrderCount
     }, 409);
   }
   const wallets = await Promise.all(uids.map(async uid => ({ uid, wallet: await readWallet(access, uid) })));
