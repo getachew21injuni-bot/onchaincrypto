@@ -225,26 +225,21 @@ test("wallet state subscribes to Firestore for live cross-device balance and his
   assert.ok(html.includes("state={balance:Math.round(balance*100)/100,holdings,history};"), "Remote balance, holdings and trade history must replace the stale device view together");
 });
 
-test("the floating assistant is available on public Home and signed-in Home", () => {
+test("customer support opens directly into one persistent agent conversation", () => {
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
-  assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The assistant must create one launcher");
-  assert.ok(supportChat.includes('box.id="oc-chat"'), "The assistant must create one chat panel");
-  assert.ok(supportChat.includes("function botAnswer(q)"), "One shared knowledge engine must answer signed-in questions");
-  assert.ok(supportChat.includes("Welcome to Onchain! 👋 Need help with deposits, withdrawals, KYC, trading or your wallet? Choose a topic or ask me a question."), "The assistant must show the short welcome message");
-  for (const label of ["Deposit","Withdraw","KYC","Wallet","Trading","Account help"]) assert.ok(supportChat.includes(">"+label+"</button>"), "Missing support shortcut: "+label);
-  assert.ok(supportChat.includes("font-size:30px;line-height:1"), "The existing assistant symbol style must remain unchanged");
-  assert.ok(supportChat.includes('const publicPage=document.getElementById("page-public-market")'), "Visitors should see the assistant on the public market home");
-  assert.ok(supportChat.includes('const page=document.getElementById("page-home")'), "The assistant must be limited to signed-in Home, not visitor Home");
-  assert.ok(supportChat.includes('fetch(AI_SUPPORT_ENDPOINT,{method:"POST"'), "Questions must be sent to the OnChainSpro AI Worker");
-  assert.ok(supportChat.includes('history:aiHistory.slice(-10)'), "Recent conversation context must be sent with each AI request");
-  assert.ok(supportChat.includes('platform:"onchainspro"'), "AI requests must identify the OnChainSpro platform");
-  assert.ok(supportChat.includes('data.reply||data.answer'), "The chat must display the Worker AI response");
-  assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("support@onchainspro.com"), "The floating assistant must not expose direct email contact");
-  assert.ok(!supportChat.includes("signInAnonymously"), "Opening the assistant must not create a login session");
-  assert.ok(!supportChat.includes("if(!user||user.isAnonymous)newTicket()"), "Visitors must not be routed into agent ticket creation");
+  assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
+  assert.ok(supportChat.includes('box.id="oc-chat"'), "The support chat panel must exist");
+  assert.ok(supportChat.includes("<b>OnChainSpro Support</b>"), "The chat must open as OnChainSpro Support");
+  assert.ok(supportChat.includes('tickets.filter(t=>["open","in_progress"].includes(String(t.status||"open")))'), "The latest active customer conversation must resume automatically");
+  assert.ok(supportChat.includes('source:"website-chat"'), "A first message must create a persistent support ticket");
+  assert.ok(supportChat.includes('senderRole:"customer"'), "Customer messages must be saved with the customer role");
+  assert.ok(!supportChat.includes("Your conversations")&&!supportChat.includes("← Conversations"), "Customers must not be sent to a conversation picker");
+  assert.ok(supportChat.includes('const publicPage=document.getElementById("page-public-market")'), "Visitors should see the support launcher on the public market home");
+  assert.ok(supportChat.includes('const page=document.getElementById("page-home")'), "The support launcher must remain available on signed-in Home");
+  assert.ok(!supportChat.includes("signInAnonymously"), "Opening support must not create a login session");
+  assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("support@onchainspro.com"), "The support chat must not expose direct email contact");
 });
-
 
 test("Firebase auth persistence is local and the visitor route guard trusts the live Firebase user", () => {
   assert.ok(html.includes("setPersistence,") && html.includes("setPersistence(auth, browserLocalPersistence)"), "Use Firebase browser-local persistence explicitly");
@@ -263,16 +258,17 @@ test("the single assistant uses one theme and closes on outside clicks or naviga
   assert.ok(html.includes('window.addEventListener("hashchange",closeAssistant)'), "Hash navigation must close the assistant");
 });
 
-test("one Home-only assistant has agent contact and no direct email link", () => {
-  assert.ok(supportChat.includes("if(!user||user.isAnonymous){body.innerHTML="), "Visitors must sign in before agent tickets can be created");
-  assert.ok(supportChat.includes('id="oc-agent">Talk to an agent</button>'), "Talk to an agent must be visible in the one shared assistant");
-  assert.ok(supportChat.includes("if(u&&!u.isAnonymous)offT=onSnapshot"), "Only signed-in accounts should subscribe to their support conversations");
+test("one Home-only support chat opens the agent conversation directly", () => {
+  assert.ok(supportChat.includes('if(!user||user.isAnonymous)body.insertAdjacentHTML'), "Visitors must sign in before sending a private support message");
+  assert.ok(supportChat.includes("function showHome()"), "The support entry point must load the customer's existing conversation");
+  assert.ok(supportChat.includes("function newTicket()"), "A new conversation must be available when no active thread exists");
+  assert.ok(supportChat.includes('if(u&&!u.isAnonymous)offT=onSnapshot'), "Only signed-in accounts should subscribe to their support conversations");
   assert.ok(supportChat.includes('source:"website-chat"'), "Signed-in support tickets must retain the existing admin inbox source");
-  assert.ok(supportChat.includes("function isHomeSurfaceVisible()"), "The assistant must be limited to Home and visitor Home");
-  assert.ok(supportChat.includes("btn.style.display=visible?\"flex\":\"none\""), "The launcher must hide outside Home");
-  assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("support@onchainspro.com"), "The floating assistant must contain no direct email contact");
-  assert.ok(admin.includes("mailto:support@onchainspro.com"), "Direct email support must be available in the Admin Email section");
-  assert.ok(!supportChat.includes("ocSubmitGuestSupport"), "The old separate visitor ticket workflow must not be used by the shared assistant");
+  assert.ok(supportChat.includes("function isHomeSurfaceVisible()"), "The support launcher must remain limited to Home and visitor Home");
+  assert.ok(supportChat.includes('btn.style.display=visible?"flex":"none"'), "The launcher must hide outside Home");
+  assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("support@onchainspro.com"), "The support chat must contain no direct email contact");
+  assert.ok(admin.includes("mailto:support@onchainspro.com"), "Direct email support must remain available in the Admin Email section");
+  assert.ok(!supportChat.includes("ocSubmitGuestSupport"), "The old separate visitor ticket workflow must not be used");
 });
 
 
