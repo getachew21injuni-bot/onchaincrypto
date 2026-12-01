@@ -3836,6 +3836,10 @@ document.getElementById("signInForm").addEventListener("submit", async (event) =
   msg("Connecting securely to Firebase Authentication…");
   if (status) status.textContent = "Checking your sign-in details…";
   try {
+    // Finish Firebase's initial persisted-session restoration before starting
+    // a new sign-in. Otherwise its first signed-out notification can race the
+    // newly authenticated session and trigger the guest-route guards.
+    if (typeof auth.authStateReady === "function") await auth.authStateReady();
     await authPersistenceReady;
     if (!window.ocAuthPersistenceConfirmed) throw new Error("This browser could not save your sign-in session. Enable site storage and try again.");
     const credential = await signInWithEmailAndPassword(auth, email, password);
