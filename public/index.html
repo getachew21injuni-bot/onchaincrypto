@@ -3328,7 +3328,6 @@ let ocAuthReadyResolved = false;
 // The main Firebase auth observer below is the single source of truth for
 // both the current user and the initial auth-ready signal.
 window.ocAuthReady = new Promise(resolve => { resolveOcAuthReady = resolve; });
-// immediately so login, registration, and navigation can initialize normally.
 
 const db = getFirestore(app);
 window.ocLogUserActivity = async function(eventType, extra = {}) {
