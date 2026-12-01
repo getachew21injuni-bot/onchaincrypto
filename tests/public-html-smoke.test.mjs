@@ -130,6 +130,17 @@ test("public copy uses neutral Quick Trade wording and keeps transaction disclos
   assert.ok(html.includes("Deposit address setup is required for this asset."));
 });
 
+test("OnChainSpro uses one authoritative auth observer for login state and route access", () => {
+  assert.ok(html.includes("window.ocAuthReady = new Promise(resolve => { resolveOcAuthReady = resolve; });"), "The main auth observer must publish the initial auth-ready promise");
+  assert.ok(html.includes("resolveOcAuthReady(user);"), "The main auth observer must resolve the shared auth-ready promise");
+  assert.ok(!html.includes("onAuthStateChanged(auth, user => finish(user)"), "Do not create a second one-shot auth observer");
+  assert.ok(!html.includes("window.ocForceSignInScreen"), "Do not retain a separate force-login controller");
+  assert.ok(!html.includes("A signed-out visitor must always land on the actual sign-in form"), "Do not retain the duplicate click/pageshow login guard");
+  assert.ok(html.includes("browserLocalPersistence, browserSessionPersistence"), "Support both local and session persistence");
+  assert.ok(html.includes("trying session persistence"), "Fall back to session persistence when local storage is blocked");
+  assert.ok(html.includes("const guest=window.ocLoggedOut===true&&!authenticatedUser;"), "The central router must enforce the private-page sign-in rule");
+});
+
 test("authentication navigation controls have one click handler each", () => {
   for (const id of ["mobileRegisterBtn", "signin-nav", "showRegisterBtn", "registerLoginBtn"]) {
     const handlers = [...html.matchAll(new RegExp("getElementById\\(['\\\"]" + id + "['\\\"]\\)\\??\\.addEventListener\\(['\\\"]click['\\\"]", "g"))];

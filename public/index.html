@@ -3269,7 +3269,7 @@ const {
   sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider,
   signInWithPopup, onAuthStateChanged, signOut, RecaptchaVerifier,
   signInWithPhoneNumber, updateProfile, reload, setPersistence,
-  browserLocalPersistence
+  browserLocalPersistence, browserSessionPersistence
 } = firebaseAuthSdk;
 window.ocFirebaseModuleStarted = true;
 
@@ -3302,36 +3302,32 @@ window.ocDepositFirestore = { db, collection, getDocs, addDoc, query, where, lim
 window.ocAuthPersistenceConfirmed = false;
 // Explicitly select device-local persistence even when Auth had to be reused
 // from an earlier Firebase module. Each device keeps its own session until logout.
-const authPersistenceReady = setPersistence(auth, browserLocalPersistence).then(() => {
-  window.ocAuthPersistenceConfirmed = true;
-  return true;
-}).catch(error => {
-  console.error("Persistent sign-in could not be enabled:", error?.code || error);
-  window.ocAuthPersistenceConfirmed = false;
-  return false;
-});
-window.ocAuthReady = new Promise(resolve => {
-  let settled = false;
-  let unsubscribe = () => {};
-  let timer = null;
-  const finish = user => {
-    if (settled) return;
-    settled = true;
-    if (timer) clearTimeout(timer);
-    try { unsubscribe(); } catch (_) {}
-    resolve(user || null);
-  };
-  unsubscribe = onAuthStateChanged(auth, user => finish(user), error => {
-    console.warn("Firebase auth observer startup warning:", error?.code || error);
-    finish(auth.currentUser || null);
-  });
-  timer = setTimeout(() => {
-    console.warn("Firebase auth observer did not resolve within 8 seconds; continuing with current session state.");
-    finish(auth.currentUser || null);
-  }, 8000);
-});
-// Do not await this promise here: the main app auth observer below must attach
-// immediately so login, registration, and navigation can initialize normally.
+const authPersistenceReady = (async () => {
+  try {
+    await setPersistence(auth, browserLocalPersistence);
+    window.ocAuthPersistenceConfirmed = true;
+    window.ocAuthPersistenceMode = "local";
+    return true;
+  } catch (localError) {
+    console.warn("Device-local sign-in persistence unavailable; trying session persistence:", localError?.code || localError);
+    try {
+      await setPersistence(auth, browserSessionPersistence);
+      window.ocAuthPersistenceConfirmed = true;
+      window.ocAuthPersistenceMode = "session";
+      return true;
+    } catch (sessionError) {
+      console.error("Firebase sign-in persistence could not be enabled:", sessionError?.code || sessionError);
+      window.ocAuthPersistenceConfirmed = false;
+      window.ocAuthPersistenceMode = null;
+      return false;
+    }
+  }
+})();
+let resolveOcAuthReady;
+let ocAuthReadyResolved = false;
+// The main Firebase auth observer below is the single source of truth for
+// both the current user and the initial auth-ready signal.
+window.ocAuthReady = new Promise(resolve => { resolveOcAuthReady = resolve; });
 
 const db = getFirestore(app);
 window.ocLogUserActivity = async function(eventType, extra = {}) {
@@ -4101,6 +4097,10 @@ onAuthStateChanged(auth, (reportedUser) => {
   // already been established by a successful sign-in. A real sign-out still
   // has auth.currentUser === null and is handled normally.
   const user = reportedUser || auth.currentUser || null;
+  if (!ocAuthReadyResolved) {
+    ocAuthReadyResolved = true;
+    resolveOcAuthReady(user);
+  }
   // Firebase has now resolved the persisted session; remove the startup gate.
   document.documentElement.classList.remove("oc-auth-pending");
   const homeGreetingText = document.getElementById("homeGreetingText");
@@ -4182,92 +4182,6 @@ window.ocSetAuthScreenVisibility = function(signedIn) {
     else section.removeAttribute("hidden");
   });
 };
-// A signed-out visitor must always land on the actual sign-in form, not Home or the auth choice screen.
-window.ocForceSignInScreen = function() {
-  // Always restore the signed-out screen explicitly; do not leave a stale
-  // profile/home page visible while Firebase finishes its auth-state callback.
-  window.ocLoggedOut = true;
-  document.body.classList.add("oc-logged-out", "oc-auth-screen");
-  document.body.classList.remove("oc-register-mode");
-  window.ocPendingPage = null;
-  window.ocSetAuthScreenVisibility(false);
-  document.querySelectorAll("main>section[id^=page-]").forEach(section => {
-    section.classList.toggle("hidden", section.id !== "page-register");
-  });
-  if (typeof window.__ocNavigatePage === "function") window.__ocNavigatePage("register", { noStack: true, keepScroll: true });
-  else if (typeof window.showPage === "function") window.showPage("register");
-  const choice = document.getElementById("authChoicePanel");
-  const register = document.getElementById("registerForm");
-  const signIn = document.getElementById("signInForm");
-  choice?.classList.add("hidden");
-  register?.classList.add("hidden");
-  signIn?.classList.remove("hidden");
-  signIn?.querySelectorAll("input").forEach(input => { input.disabled = false; });
-  document.getElementById("googleSignInBtn")?.classList.add("hidden");
-  document.querySelector(".auth-google-hint")?.classList.add("hidden");
-  document.getElementById("authPhoneDivider")?.classList.add("hidden");
-  const phone = document.getElementById("phoneRegistrationPanel");
-  if (phone) { phone.classList.add("hidden"); phone.open = false; }
-  const switchLink = document.getElementById("authSwitchText");
-  switchLink?.classList.remove("hidden");
-  const heading = document.getElementById("authHeading");
-  if (heading) heading.textContent = "Welcome back to Onchain";
-  document.getElementById("authSubheading")?.classList.add("hidden");
-  const status = document.getElementById("authStatus");
-  if (status) { status.textContent = ""; status.classList.remove("notice"); }
-  document.getElementById("signInEmail")?.focus();
-};
-document.addEventListener("click", event => {
-  if (auth.currentUser || window.ocLoggedOut !== true) return;
-  const target = event.target instanceof Element ? event.target : null;
-  if (!target) return;
-  // Keep sign-in/register controls usable; every other app action routes to sign-in.
-  if (target.closest("#page-public-market") || target.closest("#ocVisitorActions") || target.closest("#page-register") || target.closest("#authChoicePanel") ||
-      target.closest("#signInForm") || target.closest("#registerForm") ||
-      target.closest("#authPhonePanel") || target.closest("#authPhoneDivider") ||
-      target.closest("#resetPasswordBtn") || target.closest("#googleSignInBtn") ||
-      target.closest("#register-nav") || target.closest("#mobileRegisterBtn") ||
-      target.closest("#ocBackBtn") || target.closest("#ocForwardBtn")) return;
-  if (target.closest("button,a,[role=button],[data-page],[data-bottom-page],[data-menu-page]")) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    window.ocForceSignInScreen();
-  }
-}, true);
-// Prevent browser Back/Forward or back-forward-cache restoration from reopening a signed-out session.
-window.addEventListener("pageshow", async () => {
-  try { if (typeof auth.authStateReady === "function") await auth.authStateReady(); } catch (_) {}
-  if (!auth.currentUser && window.ocLoggedOut === true && document.body.classList.contains("oc-auth-screen") && history.state?.ocPage !== "public-market") {
-    document.body.classList.add("oc-auth-screen");
-    document.body.classList.toggle("oc-register-mode",location.hash==="#register");
-    window.ocForceSignInScreen?.();
-    try {
-      const mode=location.hash==="#register"?"register":"login";
-      history.replaceState({ocAppRoute:true,ocPage:"register",ocAuthMode:mode,ocIndex:0,ocSignedOutBoundary:true},"",location.pathname+location.search+(mode==="register"?"#register":"#login"));
-    } catch (_) {}
-  }
-});
-window.addEventListener("popstate", async () => {
-  try { if (typeof auth.authStateReady === "function") await auth.authStateReady(); } catch (_) {}
-  if (!auth.currentUser && window.ocLoggedOut === true && document.body.classList.contains("oc-auth-screen") && history.state?.ocPage !== "public-market") {
-    document.body.classList.add("oc-auth-screen");
-    const mode=location.hash==="#register"?"register":"login";
-    document.body.classList.toggle("oc-register-mode",mode==="register");
-    window.ocForceSignInScreen?.();
-    // Re-establish a signed-out history boundary after every Back/Forward
-    // event so a protected page can never become the visible destination.
-    try {
-      const boundary={ocAppRoute:true,ocPage:"register",ocAuthMode:mode,ocIndex:0,ocSignedOutBoundary:true,ocLogoutBoundary:true};
-      const loginUrl=location.pathname+location.search+(mode==="register"?"#register":"#login");
-      history.replaceState(boundary,"",loginUrl);
-      history.pushState({...boundary,ocBoundarySentinel:true},"",loginUrl);
-      window.__ocAppHistoryDepth=0;
-      window.__ocAppHistoryMaxIndex=0;
-      window.__ocAppCanForward=false;
-      window.__ocSignedOutHistoryBoundary=true;
-    } catch (_) {}
-  }
-});
 // Account deletion is handled by the Gmail-confirmed request flow below.
 </script>
 
@@ -4886,25 +4800,11 @@ body{background-color:#020a12!important;background-image:radial-gradient(ellipse
     let page=btn.dataset.go||btn.dataset.page||btn.dataset.bottomPage||btn.dataset.walletAction;
     if(!page) return;
     e.preventDefault();e.stopImmediatePropagation();
-    // Wait for Firebase session restoration before treating a startup guest flag
-    // as a confirmed sign-out.
+    // Wait for the single Firebase auth observer, then let navigate() enforce
+    // the authenticated/private-page rule in one place.
     void (async()=>{
       if(!["register","public-market"].includes(page)){
         try{if(window.ocAuthReady)await window.ocAuthReady;}catch(_){}
-        const activeUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;
-        if(!activeUser){
-          window.ocLoggedOut=true;
-          document.body.classList.add('oc-logged-out','oc-auth-screen');
-          document.body.classList.remove('oc-register-mode','oc-visitor-mode');
-          navigate('register');
-          document.getElementById('authChoiceLogin')?.click();
-          document.getElementById('authChoicePanel')?.classList.add('hidden');
-          return;
-        }
-        window.onchaincryptoCurrentUser=activeUser;
-        window.ocLoggedOut=false;
-        document.documentElement.classList.remove('oc-auth-pending');
-        document.body.classList.remove('oc-logged-out','oc-auth-screen','oc-register-mode','oc-visitor-mode');
       }
       if(btn.id==='register-nav' || btn.id==='mobileRegisterBtn'){
         document.getElementById('showRegisterBtn')?.click();
@@ -11808,7 +11708,6 @@ html.oc-auth-pending #ocBackBtn,html.oc-auth-pending #ocForwardBtn{display:none!
         document.body.classList.remove("oc-register-mode");
         if(typeof window.__ocNavigatePage==="function")window.__ocNavigatePage("register",{noStack:true});
         else if(typeof window.showPage==="function")window.showPage("register");
-        window.ocForceSignInScreen?.();
         lastMode="login";
         window.__ocHandlingPopstate=false;
         syncButtons();
