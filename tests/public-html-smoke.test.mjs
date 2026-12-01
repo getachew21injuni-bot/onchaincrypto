@@ -26,8 +26,8 @@ test("Admin activity records signed-in page views, button clicks, and every rest
 });
 
 
-test("Admin support inbox puts the newest conversation first and displays activity times", () => {
-  const supportAdmin = readFileSync("public/support-admin.js", "utf8");
+test("Admin support inbox puts the newest conversation first and displays activity times", async () => {
+  const supportAdmin = await readFile("public/support-admin.js", "utf8");
   assert.ok(supportAdmin.includes("timestampMillis(b.updatedAt||b.createdAt)-timestampMillis(a.updatedAt||a.createdAt)"), "Conversations must sort by latest activity, newest first");
   assert.ok(supportAdmin.includes("Last activity: "), "Each conversation must display its latest activity time");
   assert.ok(supportAdmin.includes("formatInboxTime(m.createdAt)"), "Each message must display its sent time");
