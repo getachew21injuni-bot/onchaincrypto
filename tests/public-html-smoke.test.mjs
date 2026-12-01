@@ -41,16 +41,19 @@ test("Admin Trades view uses the secure administrator-only Worker endpoint and s
   assert.ok(html.includes("kind:'conversion'") && html.includes("state.history.unshift(item)"), "Conversion history must be persisted with the cloud wallet state");
 });
 
-test("email, Google, phone, and registration login routing is owned by the central Firebase auth observer", () => {
+test("confirmed email login opens Home immediately and the auth observer remains a safe fallback", () => {
   const emailStart = html.indexOf('document.getElementById("signInForm").addEventListener("submit"');
-  const emailEnd = html.indexOf('document.getElementById("verifyPhoneCodeBtn").addEventListener("click"', emailStart);
+  const emailEnd = html.indexOf('document.getElementById("resetPasswordBtn").addEventListener("click"', emailStart);
   assert.ok(emailStart >= 0 && emailEnd > emailStart, "Expected the email sign-in handler");
-  assert.ok(!html.slice(emailStart, emailEnd).includes("openHomeAfterAuth()"), "Email login must not navigate independently of Firebase auth state");
-  assert.ok(html.includes('if (user) { openHomeAfterAuth(); }'), "The central Firebase observer must route authenticated users to Home");
-  assert.equal((html.match(/openHomeAfterAuth\(\);/g) || []).length, 2, "Only the central auth observer and explicit profile-save completion may call the Home helper");
+  const emailHandler = html.slice(emailStart, emailEnd);
+  assert.ok(emailHandler.includes("const credential = await signInWithEmailAndPassword(auth, email, password);"), "Firebase must confirm the email/password credentials first");
+  assert.ok(emailHandler.includes("window.onchaincryptoCurrentUser = signedInUser;"), "The confirmed user must be made available to the authenticated router");
+  assert.ok(emailHandler.includes("openHomeAfterAuth();"), "A confirmed email login must open Home immediately");
+  assert.ok(html.includes("try { openHomeAfterAuth(); }"), "The central auth observer must retain a guarded Home-routing fallback");
+  assert.ok(html.includes("if (!routed) {"), "A legacy navigation callback failure must not leave all authenticated pages hidden");
+  assert.ok(html.includes("try { window.ocRefreshReferral(user || null); }"), "Optional referral work must not interrupt auth routing");
   assert.ok(!html.includes('id="oc-logout-independent-click-fallback"'), "Remove the redundant second logout click handler");
 });
-
 test("legacy GitHub Pages entry redirects to the Firebase production site", () => {
   assert.ok(legacyEntry.includes('https://onchaincrypto-d976b.firebaseapp.com/'), "Legacy Pages entry must redirect to Firebase Hosting");
   assert.ok(legacyEntry.includes("window.location.replace("), "Legacy Pages entry must perform a browser redirect");
