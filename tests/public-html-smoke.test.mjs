@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const html = await readFile("public/index.html", "utf8");
+const legacyEntry = await readFile("index.html", "utf8");
 const supportChat = await readFile("public/support-chat.js", "utf8");
 const admin = await readFile("public/admin.html", "utf8");
 const serverTrades = await readFile("public/server-trades.js", "utf8");
@@ -38,6 +39,22 @@ test("Admin Trades view uses the secure administrator-only Worker endpoint and s
   assert.ok(tradeWorker.includes('item.kind === "conversion"'), "Admin Worker must identify conversion history entries");
   assert.ok(admin.includes("Conversion history (latest 1,000)"), "Admin must display conversion history");
   assert.ok(html.includes("kind:'conversion'") && html.includes("state.history.unshift(item)"), "Conversion history must be persisted with the cloud wallet state");
+});
+
+test("email, Google, phone, and registration login routing is owned by the central Firebase auth observer", () => {
+  const emailStart = html.indexOf('document.getElementById("signInForm").addEventListener("submit"');
+  const emailEnd = html.indexOf('document.getElementById("verifyPhoneCodeBtn").addEventListener("click"', emailStart);
+  assert.ok(emailStart >= 0 && emailEnd > emailStart, "Expected the email sign-in handler");
+  assert.ok(!html.slice(emailStart, emailEnd).includes("openHomeAfterAuth()"), "Email login must not navigate independently of Firebase auth state");
+  assert.ok(html.includes('if (user) { openHomeAfterAuth(); }'), "The central Firebase observer must route authenticated users to Home");
+  assert.equal((html.match(/openHomeAfterAuth\(\);/g) || []).length, 2, "Only the central auth observer and explicit profile-save completion may call the Home helper");
+  assert.ok(!html.includes('id="oc-logout-independent-click-fallback"'), "Remove the redundant second logout click handler");
+});
+
+test("legacy GitHub Pages entry redirects to the Firebase production site", () => {
+  assert.ok(legacyEntry.includes('https://onchaincrypto-d976b.firebaseapp.com/'), "Legacy Pages entry must redirect to Firebase Hosting");
+  assert.ok(legacyEntry.includes("window.location.replace("), "Legacy Pages entry must perform a browser redirect");
+  assert.ok(!legacyEntry.includes("firebase deploy"), "Legacy Pages entry must not deploy or initialize a second application");
 });
 
 test("all inline classic JavaScript parses", () => {
