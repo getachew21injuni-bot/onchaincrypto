@@ -5,7 +5,7 @@ A Firebase-hosted platform for cryptocurrency and gold market information, accou
 ## Live sites
 
 - **Firebase Hosting:** https://onchaincrypto-d976b.firebaseapp.com
-- **GitHub Pages:** https://getachew21injuni-bot.github.io/onchaincrypto/
+- **Legacy GitHub Pages URL:** https://getachew21injuni-bot.github.io/onchaincrypto/ (redirects to Firebase Hosting; not a separate production copy).
 - **GitHub repository:** https://github.com/getachew21injuni-bot/onchaincrypto
 
 ## Repository layout
@@ -13,7 +13,7 @@ A Firebase-hosted platform for cryptocurrency and gold market information, accou
 | Path | Purpose | Editing guidance |
 | --- | --- | --- |
 | `public/index.html` | Main website served by Firebase Hosting | Update this file for Firebase site changes. |
-| `index.html` | Main website served by GitHub Pages | Keep its intended Pages-specific content in sync with shared UI changes. Do not assume it is byte-for-byte identical to `public/index.html`. |
+| `index.html` | Legacy GitHub Pages entry point | Redirects visitors to Firebase Hosting; do not maintain a second production app here. |
 | `public/admin.html`, `public/admin-dashboard.html` | Admin pages served by Firebase | Update the public copy when changing Firebase admin pages. |
 | `admin.html`, `admin-dashboard.html` | Root admin-page copies | Update when the corresponding GitHub Pages version should change. |
 | `public/support-chat.js`, `public/support-admin.js` | Support UI scripts for Firebase Hosting | Update the public versions for Firebase changes. |
@@ -28,13 +28,13 @@ A Firebase-hosted platform for cryptocurrency and gold market information, accou
 ## Deployment workflow map
 
 - **Website (Firebase Hosting):** `.github/workflows/hosting-only.yml` runs on pushes to `main` and can be started manually.
-- **Website (GitHub Pages):** GitHub Pages builds and publishes the root site separately.
+- **Legacy GitHub Pages URL:** the root entry point redirects to Firebase Hosting; it is not a production deployment target.
 - **Backend build check:** `.github/workflows/backend-check.yml` compiles the Functions source; it does not deploy it.
-- **Backend deployment:** `.github/workflows/deploy-firebase.yml` deploys Cloud Functions and Firestore rules/indexes when backend-related files change, or when manually started.
+- **Backend deployment:** `.github/workflows/deploy-firebase.yml` is manual-only and deploys Cloud Functions and Firestore rules/indexes when deliberately started.
 - **Firestore rules-only deployment:** `.github/workflows/deploy-firestore-only.yml` is manual-only to avoid overlapping automatic backend deployments.
-- **Manual Hosting alternatives:** `deploy-hosting.yml` and `firebase-deploy.yml` are retained for manual use. Prefer the standard Hosting workflow for ordinary website updates.
+- **Manual Hosting alternatives:** `deploy-hosting.yml` and `firebase-deploy.yml` are retained for manual Firebase Hosting releases. Prefer `hosting-only.yml` for normal website updates; all production website releases must target Firebase Hosting only.
 
-After each change, check the relevant GitHub Actions run. Do not assume a commit is live until the deployment run finishes successfully. Hard-refresh the site with **Ctrl + Shift + R** after deployment.
+The production domain `onchainspro.com` must be connected and verified under Firebase Console → Hosting → Add custom domain for this Firebase project. Do not point the production domain at GitHub Pages. After each change, check the Firebase Hosting GitHub Actions run; do not assume a commit is live until it succeeds. Hard-refresh with **Ctrl + Shift + R** after deployment.
 
 ## Current status and limitations
 

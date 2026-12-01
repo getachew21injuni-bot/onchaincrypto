@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const html = await readFile("public/index.html", "utf8");
+const legacyEntry = await readFile("index.html", "utf8");
 const supportChat = await readFile("public/support-chat.js", "utf8");
 const admin = await readFile("public/admin.html", "utf8");
 const serverTrades = await readFile("public/server-trades.js", "utf8");
@@ -38,6 +39,22 @@ test("Admin Trades view uses the secure administrator-only Worker endpoint and s
   assert.ok(tradeWorker.includes('item.kind === "conversion"'), "Admin Worker must identify conversion history entries");
   assert.ok(admin.includes("Conversion history (latest 1,000)"), "Admin must display conversion history");
   assert.ok(html.includes("kind:'conversion'") && html.includes("state.history.unshift(item)"), "Conversion history must be persisted with the cloud wallet state");
+});
+
+test("email, Google, phone, and registration login routing is owned by the central Firebase auth observer", () => {
+  const emailStart = html.indexOf('document.getElementById("signInForm").addEventListener("submit"');
+  const emailEnd = html.indexOf('document.getElementById("verifyPhoneCodeBtn").addEventListener("click"', emailStart);
+  assert.ok(emailStart >= 0 && emailEnd > emailStart, "Expected the email sign-in handler");
+  assert.ok(!html.slice(emailStart, emailEnd).includes("openHomeAfterAuth()"), "Email login must not navigate independently of Firebase auth state");
+  assert.ok(html.includes('if (user) { openHomeAfterAuth(); }'), "The central Firebase observer must route authenticated users to Home");
+  assert.equal((html.match(/openHomeAfterAuth\(\);/g) || []).length, 2, "Only the central auth observer and explicit profile-save completion may call the Home helper");
+  assert.ok(!html.includes('id="oc-logout-independent-click-fallback"'), "Remove the redundant second logout click handler");
+});
+
+test("legacy GitHub Pages entry redirects to the Firebase production site", () => {
+  assert.ok(legacyEntry.includes('https://onchaincrypto-d976b.firebaseapp.com/'), "Legacy Pages entry must redirect to Firebase Hosting");
+  assert.ok(legacyEntry.includes("window.location.replace("), "Legacy Pages entry must perform a browser redirect");
+  assert.ok(!legacyEntry.includes("firebase deploy"), "Legacy Pages entry must not deploy or initialize a second application");
 });
 
 test("all inline classic JavaScript parses", () => {
@@ -142,12 +159,13 @@ test("OnChainSpro uses one authoritative auth observer for login state and route
 });
 
 test("all OnChain navigation uses one Firebase-authoritative router", () => {
-  assert.ok(html.includes('function showPage(page){\n  // Keep every in-module navigation request on the same authoritative router.'), "Legacy in-module navigation must delegate to the central router");
-  assert.ok(html.includes('return window.__ocNavigatePage(page);'), "All in-module page changes must use the central router");
-  assert.ok(!html.includes('function showPage(page){const guest='), "The legacy guest-aware router must not remain");
-  assert.ok(!html.includes('id="oc-login-first-logout-guard"'), "The separate login click/pageshow guard must be removed");
-  assert.ok(html.includes('const authenticatedUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;'), "The central router must trust Firebase currentUser before the cached window value");
-  assert.ok(html.includes('window.ocSetAuthScreenVisibility?.(true);'), "A confirmed login must expose signed-in pages before routing Home");
+  const normalizedHtml = html.replace(/\r\n/g, "\n");
+  assert.match(normalizedHtml, /function showPage\(page\)\s*\{\s*\/\/ Keep every in-module navigation request on the same authoritative router\./, "Legacy in-module navigation must delegate to the central router");
+  assert.ok(normalizedHtml.includes("return window.__ocNavigatePage(page);"), "All in-module page changes must use the central router");
+  assert.ok(!normalizedHtml.includes("function showPage(page){const guest="), "The legacy guest-aware router must not remain");
+  assert.ok(!normalizedHtml.includes('id="oc-login-first-logout-guard"'), "The separate login click/pageshow guard must be removed");
+  assert.ok(normalizedHtml.includes("const authenticatedUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;"), "The central router must trust Firebase currentUser before the cached window value");
+  assert.ok(normalizedHtml.includes("window.ocSetAuthScreenVisibility?.(true);"), "A confirmed login must expose signed-in pages before routing Home");
 });
 
 test("authentication navigation controls have one click handler each", () => {
