@@ -3750,7 +3750,7 @@ document.getElementById("registerForm").addEventListener("submit", async (event)
     msg((cloudProfileSaved ? "Account and profile created successfully. " : "Account created; profile cloud sync needs attention. ") +
       (verificationSent ? "A Firebase verification email was sent. " : "") +
       "Opening Home…");
-    openHomeAfterAuth();
+    // The central Firebase auth observer routes the newly created account to Home.
   } catch (error) {
     console.error("Onchain registration failed:", error?.code || error, error?.message || "");
     msg(friendlyError(error));
@@ -3796,7 +3796,7 @@ document.getElementById("googleSignInBtn").addEventListener("click", async () =>
     msg("Google sign-in successful. Signed in as " + identity + ".");
     const status = document.getElementById("authStatus");
     if (status) status.textContent = "Signed in as " + identity + ". You can continue to the platform.";
-    openHomeAfterAuth();
+    // The central Firebase auth observer routes the Google session to Home.
   } catch (error) {
     if (error?.code === "auth/operation-not-allowed") msg("Google sign-in is disabled in Firebase. Enable Google under Firebase Console → Authentication → Sign-in method.");
     else if (error?.code === "auth/unauthorized-domain") msg("Google sign-in blocked: add this website hostname under Firebase Console → Authentication → Settings → Authorized domains.");
@@ -3850,7 +3850,7 @@ document.getElementById("signInForm").addEventListener("submit", async (event) =
     // Firebase has confirmed the session: leave the sign-in screen immediately.
     const signedInUser = credential.user;
     window.onchaincryptoCurrentUser = signedInUser;
-    openHomeAfterAuth();
+    // The central Firebase auth observer is the only login-success router.
     if (status) status.textContent = "Welcome back, " + (signedInUser.displayName || signedInUser.email || signedInUser.phoneNumber || "user") + ".";
     // Profile reads/writes continue in the background and cannot keep the login
     // form visible or delay access to the signed-in platform.
@@ -3919,7 +3919,7 @@ document.getElementById("verifyPhoneCodeBtn").addEventListener("click", async ()
     try { localStorage.setItem("oc_profile_" + credential.user.uid, JSON.stringify({ firstName:first, lastName:last, email:credential.user.email||"", phone:credential.user.phoneNumber||"", createdAt:new Date().toISOString() })); } catch (_) {}
     await saveBasicUserProfile(credential.user);
     msg("Phone number verified. You are signed in as " + (credential.user.displayName || credential.user.phoneNumber || "user") + ".");
-    openHomeAfterAuth();
+    // The central Firebase auth observer routes the verified phone session to Home.
   } catch (error) { msg(friendlyError(error)); }
 });
 
@@ -5224,67 +5224,7 @@ body.oc-logged-out.oc-register-mode #signInForm{display:none!important}
 body.oc-logged-out.oc-register-mode #authSwitchText{display:none!important}
 </style>
 
-<script id="oc-logout-independent-click-fallback">
-(function(){
-  if(window.__ocLogoutIndependentHandlerInstalled)return;
-  window.__ocLogoutIndependentHandlerInstalled=true;
-  document.addEventListener("click",async function(event){
-    const target=event.target instanceof Element?event.target:null;
-    const button=target?.closest("#ocMenuLogoutBtn,#signOutBtn,#profileLogoutBtn,#settingsLogoutBtn");
-    if(!button)return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if(typeof window.ocPerformSignOut==="function"){
-      await window.ocPerformSignOut();
-      return;
-    }
-    if(window.ocLogoutInProgress)return;
-    window.ocLogoutInProgress=true;
-    button.disabled=true;
-    button.setAttribute("aria-busy","true");
-    try{
-      // Fallback for a delayed/failed Firebase module: initialize the same app
-      // and sign out this browser session without touching any user documents.
-      const load=async(primary,fallback)=>{try{return await import(primary)}catch(_){return await import(fallback)}};
-      const [appSdk,authSdk]=await Promise.all([
-        load("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js","https://esm.sh/firebase@11.10.0/app"),
-        load("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js","https://esm.sh/firebase@11.10.0/auth")
-      ]);
-      const config={
-        apiKey:"AIzaSyD4Z3QwuXDmyxsuCLfBxLoISd1oIf0FR4M",
-        authDomain:"onchaincrypto-d976b.firebaseapp.com",
-        projectId:"onchaincrypto-d976b",
-        storageBucket:"onchaincrypto-d976b.firebasestorage.app",
-        messagingSenderId:"74771017244",
-        appId:"1:74771017244:web:97e8b7d49d5b0e602d79d9",
-        measurementId:"G-FS1EMZS5J9"
-      };
-      const app=appSdk.getApps().length?appSdk.getApp():appSdk.initializeApp(config);
-      const auth=window.ocFirebaseAuth||authSdk.getAuth(app);
-      await authSdk.signOut(auth);
-      if(auth.currentUser!==null)throw new Error("Firebase session is still active.");
-      window.ocLoggedOut=true;
-      window.onchaincryptoCurrentUser=null;
-      window.ocPendingPage=null;
-      document.body.classList.remove("oc-logged-out","oc-auth-screen","oc-register-mode");
-      document.body.classList.add("oc-visitor-mode");
-      document.getElementById("moreMenu")?.classList.add("hidden");
-      document.getElementById("moreMenu")?.setAttribute("aria-hidden","true");
-      document.getElementById("moreMenuBtn")?.setAttribute("aria-expanded","false");
-      window.showPage?.("public-market");
-      try{history.replaceState({ocAppRoute:true,ocPage:"public-market",ocSignedOutBoundary:true,ocLogoutBoundary:true,ocIndex:0},"",location.pathname+location.search)}catch(_){}
-    }catch(error){
-      console.error("Independent Onchain sign-out failed:",error?.code||error,error?.message||"");
-      const status=document.getElementById("authStatus");
-      if(status){status.textContent="Sign out failed. Your session is still active. Please check your connection and try again.";status.classList.add("notice");}
-      button.disabled=false;
-    }finally{
-      window.ocLogoutInProgress=false;
-      button.removeAttribute("aria-busy");
-    }
-  },true);
-})();
-</script>
+
 
 <!-- Onchain progressive listing system -->
 <style id="oc-progressive-listing-style">
