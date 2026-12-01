@@ -425,7 +425,7 @@ async function renderRequestQueue(view){
    const amount=Number(r.amount||0),asset=String(r.asset||'USDT'),status=String(r.status||'pending');
    const when=r.createdAt&&typeof r.createdAt.toDate==='function'?r.createdAt.toDate().toLocaleString():'—';
    const details=kind==='deposit'?'TX: '+(r.transactionHash||'—')+' · To: '+(r.depositAddress||'—'):'To: '+(r.destinationAddress||'—');
-   const receipt=kind==='deposit'&&typeof r.receiptImage==='string'&&r.receiptImage.length<=760000&&r.receiptImage.startsWith('data:image/jpeg;base64,')?'<a href="'+r.receiptImage+'" target="_blank" rel="noopener noreferrer" title="Open full payment screenshot"><img src="'+r.receiptImage+'" alt="Customer payment receipt" style="display:block;width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid #526878;margin-top:8px"><small>View receipt · '+esc(r.receiptFileName||'Screenshot')+'</small></a>':'';
+   const receipt=kind==='deposit'&&typeof r.receiptImage==='string'&&r.receiptImage.length<=760000&&r.receiptImage.startsWith('data:image/jpeg;base64,')?'<button type="button" class="oc-receipt-open" data-receipt-src="'+r.receiptImage+'" data-receipt-name="'+esc(r.receiptFileName||'Payment receipt')+'" aria-label="View payment receipt" style="display:inline-flex;flex-direction:column;align-items:flex-start;gap:5px;padding:0;border:0;background:transparent;color:#a9c7ff;text-decoration:underline;text-align:left;cursor:zoom-in"><img src="'+r.receiptImage+'" alt="Customer payment receipt" style="display:block;width:88px;height:88px;object-fit:cover;border-radius:8px;border:1px solid #526878;margin-top:8px"><small>View receipt · '+esc(r.receiptFileName||'Screenshot')+'</small></button>':'';
    const actions=status==='pending'?'<button class="icon-btn" data-request-action="approve" data-request-id="'+esc(r.id)+'" style="background:#087b56;border:0">Approve request</button> <button class="icon-btn" data-request-action="reject" data-request-id="'+esc(r.id)+'">Reject</button>':'<span class="tag">'+esc(status==='approved'?'APPROVED · ACCOUNT UPDATED':status.toUpperCase())+'</span>';
    return '<tr><td>'+esc(name)+'<br><small class="muted">'+esc(r.email||r.uid||'')+'</small></td><td>'+amount.toLocaleString(undefined,{maximumFractionDigits:8})+' '+esc(asset)+'</td><td>'+esc(r.network||'—')+'</td><td style="max-width:240px;overflow-wrap:anywhere">'+esc(details)+receipt+'</td><td>'+esc(when)+'</td><td>'+actions+'</td></tr>';
   }).join('');
@@ -1265,5 +1265,27 @@ document.addEventListener('click', async (event) => {
 })();
 </script>
 
+
+<div id="ocReceiptViewer" class="oc-receipt-viewer" hidden role="dialog" aria-modal="true" aria-label="Payment receipt viewer">
+ <div class="oc-receipt-viewer-panel">
+  <div class="oc-receipt-viewer-head"><strong id="ocReceiptViewerTitle">Payment receipt</strong><button type="button" id="ocReceiptViewerClose" aria-label="Close receipt viewer">✕ Close</button></div>
+  <div class="oc-receipt-viewer-stage"><img id="ocReceiptViewerImage" alt="Full payment receipt"></div>
+  <div class="oc-receipt-viewer-foot">Select outside the image or press Escape to return to the request list.</div>
+ </div>
+</div>
+<style id="oc-admin-receipt-viewer-style">
+.oc-receipt-viewer{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:clamp(10px,3vw,28px);background:rgba(2,8,18,.88);backdrop-filter:blur(7px)}
+.oc-receipt-viewer[hidden]{display:none!important}
+.oc-receipt-viewer-panel{width:min(1100px,100%);height:min(92vh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #426487;border-radius:16px;background:#101e30;box-shadow:0 25px 90px #000c}
+.oc-receipt-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid #2c4563;color:#f4f8ff}
+#ocReceiptViewerClose{border:1px solid #526d8b;border-radius:9px;padding:8px 12px;background:#233b58;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.oc-receipt-viewer-stage{flex:1;min-height:0;display:grid;place-items:center;overflow:auto;padding:12px;background:#07111f}
+.oc-receipt-viewer-stage img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:5px}
+.oc-receipt-viewer-foot{padding:9px 14px;color:#a9bad0;font-size:12px;border-top:1px solid #2c4563}
+body.oc-receipt-viewer-open{overflow:hidden}
+</style>
+<script id="oc-admin-receipt-viewer">
+(()=>{const modal=document.getElementById('ocReceiptViewer'),img=document.getElementById('ocReceiptViewerImage'),title=document.getElementById('ocReceiptViewerTitle'),close=document.getElementById('ocReceiptViewerClose');if(!modal||!img||!title||!close)return;let previousFocus=null;function hide(){modal.hidden=true;img.removeAttribute('src');document.body.classList.remove('oc-receipt-viewer-open');if(previousFocus&&previousFocus.isConnected)previousFocus.focus();}function show(button){const src=button.getAttribute('data-receipt-src')||'';if(!src.startsWith('data:image/'))return;previousFocus=button;title.textContent=button.getAttribute('data-receipt-name')||'Payment receipt';img.src=src;modal.hidden=false;document.body.classList.add('oc-receipt-viewer-open');close.focus();}document.addEventListener('click',event=>{const button=event.target.closest('.oc-receipt-open');if(button){event.preventDefault();show(button);return;}if(event.target===modal)hide();});close.addEventListener('click',hide);document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modal.hidden)hide();});})();
+</script>
 </body>
 </html>

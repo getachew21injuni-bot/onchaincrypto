@@ -26,6 +26,14 @@ test("Admin activity records signed-in page views, button clicks, and every rest
 });
 
 
+test("Admin deposit receipts open in the in-page viewer", () => {
+  assert.ok(admin.includes('class="oc-receipt-open"'), "Receipt preview must use an in-page viewer trigger");
+  assert.ok(!admin.includes('target="_blank" rel="noopener noreferrer" title="Open full payment screenshot"'), "Receipt clicks must not open a separate browser tab");
+  assert.ok(admin.includes('id="ocReceiptViewer"'), "The admin receipt viewer dialog must exist");
+  assert.ok(admin.includes("event.key==='Escape'&&!modal.hidden"), "Escape must close the receipt viewer");
+  assert.ok(admin.includes("if(event.target===modal)hide()"), "Clicking the viewer backdrop must close it");
+});
+
 test("Admin Trades view uses the secure administrator-only Worker endpoint and shows live status and P/L", () => {
   assert.ok(tradeWorker.includes("async function adminTradeMonitor(env, claims)"), "Worker must expose an administrator-only trade monitor");
   assert.ok(tradeWorker.includes('url.pathname === "/v1/admin/trades"'), "Worker must expose the Admin trade read route");
