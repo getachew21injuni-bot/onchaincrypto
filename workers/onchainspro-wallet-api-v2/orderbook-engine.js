@@ -66,7 +66,7 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
           {fieldFilter:{field:{fieldPath:"side"},op:"EQUAL",value:{stringValue:side}}},
           {fieldFilter:{field:{fieldPath:"baseAsset"},op:"EQUAL",value:{stringValue:baseAsset}}}
         ]}},
-        orderBy:[{field:{fieldPath:"createdAt"},direction:"ASCENDING"}],limit:100
+        limit:100
       }})
     });
     if (!response.ok) throw new Error("The order book could not be loaded.");
@@ -124,8 +124,8 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
     await matchOrder(access,{id,data:order,updateTime:null}).catch(error=>console.error("Order matching deferred",id,error?.message||error));
     return {orderId:id,order:{...order,orderId:id},executionEnabled:false};
   }
-  async function applyFill(access,buy,sell,buyWallet,sellWallet) {
-    const price=Number(sell.data.limitPrice), amount=quantity(Math.min(n(buy.data.remainingQuantity),n(sell.data.remainingQuantity)));
+  async function applyFill(access,buy,sell,buyWallet,sellWallet,executionPrice) {
+    const price=Number(executionPrice), amount=quantity(Math.min(n(buy.data.remainingQuantity),n(sell.data.remainingQuantity)));
     if (!(price>0&&amount>0)) return false;
     const value=money(price*amount), buyerLimit=n(buy.data.limitPrice);
     const buyerRefund=money(Math.max(0,(buyerLimit-price)*amount));
@@ -169,7 +169,7 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
         if(!buy||!sell||buy.data.status!=="open"||sell.data.status!=="open") break;
         const [buyer,seller]=await Promise.all([walletFor(access,buy.data.uid),walletFor(access,sell.data.uid)]);
         try {
-          if(await applyFill(access,{...buy,id:buyId},{...sell,id:sellId},buyer.wallet,seller.wallet)) filled++;
+          if(await applyFill(access,{...buy,id:buyId},{...sell,id:sellId},buyer.wallet,seller.wallet,candidate.limitPrice)) filled++;
           break;
         } catch(error) { if(error.message!=="ORDER_CONFLICT"||attempt===2) break; }
       }
@@ -206,7 +206,6 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
   }
   async function list(uid) {
     const access=await serviceToken();
-    const [buy,sell]=await Promise.all([query(access,"buy","BTC"),query(access,"sell","BTC")]);
     // Private account history is queried separately to avoid exposing customer identities.
     const response=await fetch(ROOT+":runQuery",{method:"POST",headers:{authorization:"Bearer "+access,"content-type":"application/json"},
       body:JSON.stringify({structuredQuery:{from:[{collectionId:"exchangeOrders"}],
@@ -231,7 +230,7 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
     const response=await fetch(ROOT+":runQuery",{method:"POST",headers:{authorization:"Bearer "+access,"content-type":"application/json"},
       body:JSON.stringify({structuredQuery:{from:[{collectionId:"exchangeOrders"}],
         where:{fieldFilter:{field:{fieldPath:"status"},op:"EQUAL",value:{stringValue:"open"}}},
-        orderBy:[{field:{fieldPath:"createdAt"},direction:"ASCENDING"}],limit:100}})});
+        limit:100}})});
     if(!response.ok) throw new Error("Open exchange orders could not be scanned.");
     const rows=await response.json(),items=(Array.isArray(rows)?rows:[]).filter(x=>x.document);
     let fills=0;
