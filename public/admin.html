@@ -167,6 +167,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <button data-view="Transfers"><span class="ico">⇄</span>Internal Transfers <span class="pill">USDT</span></button>
 <button data-view="Addresses"><span class="ico">▰</span>Addresses</button>
 <button data-view="Trades"><span class="ico">⇄</span>Trades</button>
+<button data-view="Exchange Orders"><span class="ico">⇅</span>Customer Exchange</button>
 <button data-view="Brokerage"><span class="ico">▣</span>Brokerage</button>
 <button data-view="Trade Controls"><span class="ico">⚖</span>Trade Controls</button>
 <button data-view="Assets"><span class="ico">◉</span>Assets</button>
@@ -850,7 +851,7 @@ async function renderBrokerageRequests(){
  }));
  }catch(error){body.innerHTML='<div class="notice">Could not load brokerage requests: '+String(error.code||error.message||'error').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</div>';}
 }
-function showView(view){if(adminActivityUnsubscribe){adminActivityUnsubscribe();adminActivityUnsubscribe=null;}const isHome=view==='Dashboard';dashboard.classList.toggle('hidden',!isHome);detail.classList.toggle('hidden',isHome);document.getElementById('pageTitle').textContent=isHome?'Dashboard Overview':view;document.getElementById('pageSubtitle').textContent=isHome?'Welcome to your Onchain administration panel.':(descriptions[view]||'Administration workspace.');document.getElementById('detailTitle').textContent=view;const body=document.getElementById('detailBody');body.textContent='';if(view==='Trade Controls')renderTradeControls();else if(view==='Brokerage')renderBrokerageRequests();else if(!isHome)renderModule(view);document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));sidebar.classList.remove('open');const menu=document.getElementById('menuToggle');if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open Admin sections');menu.textContent='☰';}window.scrollTo({top:0,behavior:'smooth'});}
+function showView(view){if(adminActivityUnsubscribe){adminActivityUnsubscribe();adminActivityUnsubscribe=null;}const isHome=view==='Dashboard';dashboard.classList.toggle('hidden',!isHome);detail.classList.toggle('hidden',isHome);document.getElementById('pageTitle').textContent=isHome?'Dashboard Overview':view;document.getElementById('pageSubtitle').textContent=isHome?'Welcome to your Onchain administration panel.':(descriptions[view]||'Administration workspace.');document.getElementById('detailTitle').textContent=view;const body=document.getElementById('detailBody');body.textContent='';if(view==='Trade Controls')renderTradeControls();else if(view==='Brokerage')renderBrokerageRequests();else if(view==='Exchange Orders'){if(window.adminGetExchangeOrders)window.adminGetExchangeOrders();else body.textContent='Customer exchange monitor is not ready. Refresh and sign in again.';}else if(!isHome)renderModule(view);document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));sidebar.classList.remove('open');const menu=document.getElementById('menuToggle');if(menu){menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open Admin sections');menu.textContent='☰';}window.scrollTo({top:0,behavior:'smooth'});}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 const menuToggle=document.getElementById('menuToggle');
 menuToggle.setAttribute('aria-controls','sideNav');
@@ -888,6 +889,23 @@ window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,set
 const safeText=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const tradeApi="https://onchainspro-wallet-api-v2.getachew21-inj-uni.workers.dev";
+window.adminGetExchangeOrders=async function(){
+ const body=byId('detailBody');
+ const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const when=v=>{const d=new Date(v||0);return Number.isNaN(d.getTime())?'—':d.toLocaleString();};
+ body.innerHTML='<div class="content-panel"><p class="muted">Loading customer exchange orders…</p></div>';
+ try{
+  const current=auth.currentUser;
+  if(!current||!current.emailVerified||(current.email||'').toLowerCase()!=='getachew21.inj.uni@gmail.com')throw new Error('Verified administrator sign-in required.');
+  const token=await current.getIdToken(true);
+  const response=await fetch(tradeApi+'/v1/admin/exchange-orders',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'The customer exchange monitor is unavailable.');
+  const rows=data.orders||[],open=rows.filter(x=>x.status==='open'),filled=rows.filter(x=>x.status==='filled'),cancelled=rows.filter(x=>x.status==='cancelled');
+  const table=rows.map(o=>'<tr><td>'+esc(o.id)+'</td><td>'+esc(o.uid)+'</td><td>'+esc(String(o.side||'').toUpperCase())+'</td><td>'+esc(o.baseAsset+'/'+o.quoteAsset)+'</td><td>'+esc(Number(o.limitPrice||0).toLocaleString(undefined,{maximumFractionDigits:8}))+'</td><td>'+esc(Number(o.originalQuantity||0).toLocaleString(undefined,{maximumFractionDigits:8}))+'</td><td>'+esc(Number(o.filledQuantity||0).toLocaleString(undefined,{maximumFractionDigits:8}))+'</td><td>'+esc(Number(o.remainingQuantity||0).toLocaleString(undefined,{maximumFractionDigits:8}))+'</td><td>'+esc(o.status)+'</td><td>'+esc(when(o.createdAt))+'</td></tr>').join('');
+  body.innerHTML='<div class="content-panel"><h3 style="margin-top:0">Customer-to-customer exchange</h3><p class="muted">Separate from Quick Trade. This view monitors customer limit orders, reservations and fills.</p><div style="display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 20px"><strong>All orders: '+rows.length+'</strong><strong>Open: '+open.length+'</strong><strong>Filled: '+filled.length+'</strong><strong>Cancelled: '+cancelled.length+'</strong></div><div class="table-wrap"><table style="min-width:1100px"><thead><tr><th>Order ID</th><th>Customer UID</th><th>Side</th><th>Pair</th><th>Limit price</th><th>Original qty</th><th>Filled qty</th><th>Remaining qty</th><th>Status</th><th>Created</th></tr></thead><tbody>'+(table||'<tr><td colspan="10">No customer exchange orders have been submitted.</td></tr>')+'</tbody></table></div><p class="muted">Order matching and wallet settlement are controlled separately from this read-only monitor.</p></div>';
+ }catch(error){body.innerHTML='<div class="content-panel"><h3>Customer exchange monitor unavailable</h3><p class="muted">'+esc(error.message||error)+'</p></div>';}
+};
 window.adminGetTrades=async function(){
  const body=byId('detailBody');
  const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
