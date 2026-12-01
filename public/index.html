@@ -2915,7 +2915,12 @@ window.ocApplyAdminDemoBalance=function(amount){const n=Number(amount);if(!Numbe
 window.ocApplyAdminDemoAssets=function(balances){if(!balances||typeof balances!=="object"||Array.isArray(balances))return;let changed=false;for(const [rawSymbol,rawAmount] of Object.entries(balances)){const symbol=String(rawSymbol||"").toUpperCase();const amount=Number(rawAmount);if(!/^[A-Z0-9]{2,12}$/.test(symbol)||!Number.isFinite(amount)||amount<0)continue;state.holdings[symbol]=amount;changed=true;}if(changed){saveState();renderWallet();}};
 function renderWallet(){const pricedHoldings=Object.entries(state.holdings).reduce((out,[sym,qty])=>{const symbol=String(sym).toUpperCase(),amount=Number(qty)||0;if(amount<=0||symbol==="USDT")return out;const price=Number(priceFor(symbol)?.current_price||0);if(price>0){out.value+=amount*price;out.priced++;}else out.unpriced++;return out;},{value:0,priced:0,unpriced:0});const totalValue=(Number(state.balance)||0)+pricedHoldings.value;$("summaryBalance").textContent=usdtMoney(state.balance);$("walletBalance").textContent=usdtMoney(totalValue);$("walletBalanceNote").textContent="Estimated total value in USDT · "+pricedHoldings.priced+" priced coin holding"+(pricedHoldings.priced===1?"":"s")+(pricedHoldings.unpriced?"; "+pricedHoldings.unpriced+" asset price"+(pricedHoldings.unpriced===1?" is":"s are")+" unavailable and excluded":"")+" · estimated portfolio";$("holdingsValue").textContent=usdtMoney(pricedHoldings.value);const rows=Object.entries(state.holdings).filter(([sym,qty])=>String(sym).toUpperCase()!=="USDT"&&Number(qty)>0.0000000001&&(! $("hideSmallBalances")?.checked||Number(qty)*(priceFor(sym)?.current_price||0)>=1));$("holdingsRows").innerHTML=rows.length?rows.map(([sym,qty])=>{const c=priceFor(sym)||{symbol:sym,name:sym,current_price:0},price=Number(c.current_price||0);return '<tr><td>'+coinAsset(c)+'</td><td>'+Number(qty).toFixed(8)+' '+safe(sym.toUpperCase())+'</td><td>'+(price>0?usdtMoney(Number(qty)*price):"Price unavailable")+'</td></tr>'}).join(''):'';renderActivityHistory();renderTradeHistory();renderPnl();renderWalletMarket();renderBuyHoldOptions()}
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="hideSmallBalances")renderWallet();if(e.target&&e.target.id==="homeHistoryFilter")renderActivityHistory()});
-function showPage(page){const guest=window.ocLoggedOut===true&&!auth.currentUser;if(guest&&page!=="register"&&page!=="public-market")page="public-market";document.body.classList.toggle("oc-visitor-mode",guest);document.body.classList.toggle("oc-auth-screen",guest&&page==="register");if(["deposit","withdraw","transfer","convert"].includes(page))recordActivity(["deposit","withdraw"].includes(page)?page:"activity","Opened "+page.charAt(0).toUpperCase()+page.slice(1)+" page","Page opened; no funds moved or transaction submitted.","Page viewed");if(page==="browser"){const input=$("browserSearchInput");if(input)input.focus()}document.querySelectorAll("main>section[id^=page-]").forEach(s=>s.classList.toggle("hidden",s.id!=="page-"+page));window.ocSyncHomeActions?.();document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page||(page==="markets"&&b.dataset.page==="home")));window.scrollTo({top:0,behavior:"smooth"});if(page==="profile")refreshProfileAccountInfo();if(page==="notifications")window.ocRenderUserNotifications?.(window.onchaincryptoCurrentUser||null);if(page==="wallet")renderWallet();if(page==="markets"&&!marketRequestInProgress&&(!market.length||Date.now()-(window.ocMarketLastSuccess||0)>60000))loadMarket();if(page==="trade"){updateTradePreview();loadPriceHistory();renderPnl()}if(page==="admin")showAdminDashboard();if(page==="register")$("registerFirstName")?.focus()}
+function showPage(page){
+  // Keep every in-module navigation request on the same authoritative router.
+  // The old local router had its own guest check and could disagree with Firebase.
+  if(typeof window.__ocNavigatePage==="function") return window.__ocNavigatePage(page);
+  console.warn("The central OnChain page router is not ready yet.");
+}
 window.showPage = showPage;
 let timedPaper=null,timedTimer=null,pendingTimedDirection=null;
 function quickPlan(){const amount=Number($("timedStake")?.value||0)*Number(priceFor(window.__ocTradeFundingCoin||"USDT")?.current_price||1),isGold=($("tradeAsset")?.value||selected)==="XAU",minimum=isGold?500:100;const levels=[{rate:12,min:minimum,max:5000,duration:30,label:"Level 1"},{rate:15,min:5000,max:10000,duration:60,label:"Level 2"},{rate:18,min:10000,max:25000,duration:90,label:"Level 3"},{rate:21,min:25000,max:50000,duration:120,label:"Level 4"},{rate:24,min:50000,max:100000,duration:180,label:"Level 5"},{rate:27,min:100000,max:Infinity,duration:360,label:"Level 6"}];return levels.find((p,i)=>amount>=p.min&&(amount<p.max||i===levels.length-1&&amount<=p.max))||levels[0]}
@@ -3664,6 +3669,7 @@ function openHomeAfterAuth() {
   window.ocPendingPage = null;
   document.documentElement.classList.remove("oc-auth-pending");
   document.body.classList.remove("oc-logged-out", "oc-auth-screen", "oc-register-mode", "oc-visitor-mode");
+  window.ocSetAuthScreenVisibility?.(true);
   const routeNames = new Set(["home","markets","trade","browser","wallet","deposit","withdraw","transfer","convert","history","profile","financial","kyc","notifications","support","admin","copytrading"]);
   const requestedPage = String(location.hash || "").replace(/^#/, "").toLowerCase();
   const destinationPage = routeNames.has(requestedPage) ? requestedPage : "home";
@@ -4730,7 +4736,7 @@ body{background-color:#020a12!important;background-image:radial-gradient(ellipse
   function navigate(page, opts={}){
     // Firebase Auth is authoritative. A stale bootstrap flag must not hide the
     // signed-in header or app pages after the persisted session has restored.
-    const authenticatedUser=window.onchaincryptoCurrentUser||window.ocFirebaseAuth?.currentUser||null;
+    const authenticatedUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;
     if(authenticatedUser){
       window.ocLoggedOut=false;
       document.documentElement.classList.remove("oc-auth-pending");
@@ -5217,33 +5223,7 @@ body.oc-logged-out.oc-register-mode #registerForm{display:block!important}
 body.oc-logged-out.oc-register-mode #signInForm{display:none!important}
 body.oc-logged-out.oc-register-mode #authSwitchText{display:none!important}
 </style>
-<script id="oc-login-first-logout-guard">
-(function(){
-  document.addEventListener("click",function(event){
-    const target=event.target instanceof Element?event.target:null;
-    if(!target)return;
-    if(target.closest("#showRegisterBtn"))document.body.classList.add("oc-register-mode","oc-auth-screen");
-    if(target.closest("#registerLoginBtn"))document.body.classList.remove("oc-register-mode");
-  },true);
-  function enforceLoginOnly(){
-    if(window.ocLoggedOut!==true||window.onchaincryptoCurrentUser)return;
-    if(document.body.classList.contains("oc-auth-screen") && !document.body.classList.contains("oc-register-mode")){
-      document.getElementById("authChoicePanel")?.classList.add("hidden");
-      document.getElementById("registerForm")?.classList.add("hidden");
-      document.getElementById("signInForm")?.classList.remove("hidden");
-      document.getElementById("authSwitchText")?.classList.remove("hidden");
-    }
-  }
-  document.addEventListener("click",function(event){
-    if(window.ocLoggedOut!==true||window.onchaincryptoCurrentUser)return;
-    const target=event.target instanceof Element?event.target:null;
-    if(target?.closest("#showRegisterBtn"))return;
-    if(target?.closest("#authSwitchText"))return;
-    enforceLoginOnly();
-  },true);
-  window.addEventListener("pageshow",enforceLoginOnly);
-})();
-</script>
+
 <script id="oc-logout-independent-click-fallback">
 (function(){
   if(window.__ocLogoutIndependentHandlerInstalled)return;
