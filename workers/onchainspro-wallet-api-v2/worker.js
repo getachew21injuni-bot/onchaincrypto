@@ -1019,6 +1019,8 @@ async function adminReviewDeposit(env, claims, body) {
    };
 
    if (decision === "rejected") {
+      const uid = typeof requestRecord.data.uid === "string" ? requestRecord.data.uid.trim() : "";
+      const notificationName = uid ? `${ROOT}/userNotifications/${encodeURIComponent(uid)}/items/deposit_${encodeURIComponent(requestId)}` : "";
       const writes = [
          requestUpdate,
          {
@@ -1028,6 +1030,7 @@ async function adminReviewDeposit(env, claims, body) {
                   adminUid: toFirestore(claims.sub),
                   action: toFirestore("deposit_request_rejected"),
                   targetId: toFirestore(requestId),
+                  uid: toFirestore(uid),
                   note: toFirestore(note),
                   createdAt: { timestampValue: now }
                }
@@ -1035,13 +1038,32 @@ async function adminReviewDeposit(env, claims, body) {
             currentDocument: { exists: false }
          }
       ];
+      if (notificationName) writes.push({
+         update: {
+            name: notificationName,
+            fields: {
+               kind: toFirestore("deposit_rejected"),
+               title: toFirestore("Deposit request rejected"),
+               message: toFirestore("Your deposit request was reviewed and rejected. Please contact support if you need assistance."),
+               createdAt: { timestampValue: now },
+               readAt: { nullValue: null },
+               createdBy: toFirestore(claims.sub),
+               source: toFirestore("admin-review")
+            }
+         },
+         currentDocument: { exists: false }
+      });
       const commit = await fetch(ROOT + ":commit", {
          method: "POST",
          headers: { authorization: "Bearer " + access, "content-type": "application/json" },
          body: JSON.stringify({ writes })
       });
-      if (!commit.ok) return json({ error: "Deposit rejection could not be saved. Refresh and check the request status." }, 409);
-      return json({ ok: true, requestId, status: "rejected", balanceCredited: false });
+      if (!commit.ok) {
+         const detail = await commit.text().catch(() => "");
+         if (commit.status === 409 || commit.status === 412) return json({ error: "This deposit request changed while it was being reviewed. Refresh the queue and check its current status." }, 409);
+         throw new Error("Firestore could not save the deposit rejection (HTTP " + commit.status + "). " + detail.slice(0, 500));
+      }
+      return json({ ok: true, requestId, uid, status: "rejected", balanceCredited: false, notificationCreated: Boolean(notificationName) });
    }
 
    const deposit = requestRecord.data || {};
@@ -1289,51 +1311,28 @@ export default {
 
 
 
-      const allowed = String(env.ALLOWED_ORIGINS || "")
+      const configuredOrigins = String(env.ALLOWED_ORIGINS || "")
+         .split(",").map(x => x.trim()).filter(Boolean);
+      const trustedOrigins = new Set([
+         ...configuredOrigins,
+         "https://onchainspro.com",
+         "https://www.onchainspro.com",
+         "https://onchaincrypto-d976b.web.app",
+         "https://onchaincrypto-d976b.firebaseapp.com"
+      ]);
+      const originAllowed = !origin || trustedOrigins.has(origin);
+      const cors = origin && originAllowed ? {
+         "access-control-allow-origin": origin,
+         "access-control-allow-methods": "GET, POST, OPTIONS",
+         "access-control-allow-headers": "Authorization, Content-Type",
+         "access-control-max-age": "600",
+         "access-control-expose-headers": "Content-Type",
+         "vary": "Origin"
+      } : {};
 
-         .split(",")
-
-         .map(x => x.trim())
-
-         .filter(Boolean);
-
-
-
-      if (origin && !allowed.includes(origin)) {
-
-         return json(
-
-            { error: "Origin not allowed." },
-
-            403,
-
-            { vary: "Origin" }
-
-         );
-
+      if (!originAllowed) {
+         return json({ error: "This website origin is not authorized to use the wallet API.", origin }, 403, { vary: "Origin" });
       }
-
-
-
-      const cors = origin
-
-         ? {
-
-               "access-control-allow-origin": origin,
-
-               "access-control-allow-methods": "GET, POST, OPTIONS",
-
-               "access-control-allow-headers": "Authorization, Content-Type",
-
-               "access-control-max-age": "600",
-
-               vary: "Origin"
-
-            }
-
-         : {};
-
-
 
       if (request.method === "OPTIONS") {
 
