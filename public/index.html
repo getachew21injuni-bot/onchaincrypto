@@ -3850,7 +3850,9 @@ document.getElementById("signInForm").addEventListener("submit", async (event) =
     // Firebase has confirmed the session: leave the sign-in screen immediately.
     const signedInUser = credential.user;
     window.onchaincryptoCurrentUser = signedInUser;
-    // The central Firebase auth observer is the only login-success router.
+    // Route on the confirmed credential immediately; keep the auth observer as
+    // the session-restore and cross-provider fallback.
+    openHomeAfterAuth();
     if (status) status.textContent = "Welcome back, " + (signedInUser.displayName || signedInUser.email || signedInUser.phoneNumber || "user") + ".";
     // Profile reads/writes continue in the background and cannot keep the login
     // form visible or delay access to the signed-in platform.
