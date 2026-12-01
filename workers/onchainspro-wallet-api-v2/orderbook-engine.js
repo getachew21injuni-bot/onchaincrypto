@@ -97,7 +97,15 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
   async function place(uid,input) {
     if (!uid) throw new Error("Sign in before placing an order.");
     const spec=validateLimitOrder(input), access=await serviceToken();
-    const {wallet,guard}=await walletFor(access,uid);
+    const [account,accountWallet]=await Promise.all([read(access,"users",uid),walletFor(access,uid)]);
+    const {wallet,guard}=accountWallet;
+    if(account?.data?.tradingEnabled===false||account?.data?.accountStatus==="suspended") {
+      throw new Error("Trading is disabled for this account.");
+    }
+    const accountLimit=n(account?.data?.maxTradeAmountUSDT);
+    if(accountLimit>0&&spec.notional>accountLimit) {
+      throw new Error("This order exceeds your account's maximum trade amount.");
+    }
     const balance=n(wallet.data.balance), holdings={...(wallet.data.holdings||{})};
     const quickReserved=n(guard?.data?.reservedUSDT);
     if (spec.side==="buy" && balance-quickReserved+EPS < spec.notional) throw new Error("Insufficient available USDT after active Quick Trade reservations.");
