@@ -63,8 +63,7 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
         from:[{collectionId:"exchangeOrders"}],
         where:{compositeFilter:{op:"AND",filters:[
           {fieldFilter:{field:{fieldPath:"status"},op:"EQUAL",value:{stringValue:"open"}}},
-          {fieldFilter:{field:{fieldPath:"side"},op:"EQUAL",value:{stringValue:side}}},
-          {fieldFilter:{field:{fieldPath:"baseAsset"},op:"EQUAL",value:{stringValue:baseAsset}}}
+          {fieldFilter:{field:{fieldPath:"side"},op:"EQUAL",value:{stringValue:side}}}
         ]}},
         limit:100
       }})
@@ -73,7 +72,7 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
     const rows=await response.json();
     return (Array.isArray(rows)?rows:[]).filter(x=>x.document).map(x=>({
       id:x.document.name.split("/").pop(),data:fieldsFromFirestore(x.document.fields),updateTime:x.document.updateTime
-    }));
+    })).filter(x=>x.data.baseAsset===baseAsset);
   }
   async function commit(access,writes) {
     const response=await fetch(ROOT+":commit",{method:"POST",headers:{authorization:"Bearer "+access,"content-type":"application/json"},body:JSON.stringify({writes})});
@@ -210,20 +209,20 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
     const response=await fetch(ROOT+":runQuery",{method:"POST",headers:{authorization:"Bearer "+access,"content-type":"application/json"},
       body:JSON.stringify({structuredQuery:{from:[{collectionId:"exchangeOrders"}],
         where:{fieldFilter:{field:{fieldPath:"uid"},op:"EQUAL",value:{stringValue:uid}}},
-        orderBy:[{field:{fieldPath:"createdAt"},direction:"DESCENDING"}],limit:100}})});
+        limit:100}})});
     if(!response.ok) throw new Error("Your exchange orders could not be loaded.");
     const rows=await response.json();
-    const orders=(Array.isArray(rows)?rows:[]).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),...fieldsFromFirestore(x.document.fields)}));
+    const orders=(Array.isArray(rows)?rows:[]).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),...fieldsFromFirestore(x.document.fields)})).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
     return {orders,openOrders:orders.filter(x=>x.status==="open"),asOf:stamp()};
   }
   async function adminList() {
     const access=await serviceToken();
     const response=await fetch(ROOT+":runQuery",{method:"POST",headers:{authorization:"Bearer "+access,"content-type":"application/json"},
       body:JSON.stringify({structuredQuery:{from:[{collectionId:"exchangeOrders"}],
-        orderBy:[{field:{fieldPath:"createdAt"},direction:"DESCENDING"}],limit:500}})});
+        limit:500}})});
     if(!response.ok) throw new Error("Exchange orders could not be loaded for administration.");
     const rows=await response.json();
-    return (Array.isArray(rows)?rows:[]).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),...fieldsFromFirestore(x.document.fields)}));
+    return (Array.isArray(rows)?rows:[]).filter(x=>x.document).map(x=>({id:x.document.name.split("/").pop(),...fieldsFromFirestore(x.document.fields)})).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
   }
   async function sweep() {
     const access=await serviceToken();
