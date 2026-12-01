@@ -1219,6 +1219,28 @@ async function adminResetWallets(env, claims, body) {
     return json({ error: "Select 1–100 valid users and provide a reason and unique batch ID." }, 400);
   }
   const access = await serviceToken(env);
+  // Do not reset a wallet while customer exchange funds or assets are reserved in open orders.
+  const openOrdersResponse = await fetch(ROOT + ":runQuery", {
+    method: "POST",
+    headers: { authorization: "Bearer " + access, "content-type": "application/json" },
+    body: JSON.stringify({ structuredQuery: {
+      from: [{ collectionId: "exchangeOrders" }],
+      where: { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "open" } } },
+      limit: 1000
+    } })
+  });
+  if (!openOrdersResponse.ok) throw new Error("Could not verify customer exchange reservations before wallet reset.");
+  const openOrderRows = await openOrdersResponse.json();
+  const selectedOpenOrders = (Array.isArray(openOrderRows) ? openOrderRows : [])
+    .filter(row => row.document)
+    .map(row => fieldsFromFirestore(row.document.fields))
+    .filter(order => uids.includes(order.uid));
+  if (selectedOpenOrders.length) {
+    return json({
+      error: "Wallet reset was stopped because selected customers have open exchange orders. Cancel those orders and retry.",
+      openOrderCount: selectedOpenOrders.length
+    }, 409);
+  }
   const wallets = await Promise.all(uids.map(async uid => ({ uid, wallet: await readWallet(access, uid) })));
   const missing = wallets.filter(x => !x.wallet || !x.wallet.updateTime).map(x => x.uid);
   if (missing.length) return json({ error: "No wallet was changed. Canonical wallet records are missing for: " + missing.join(", ") }, 409);
