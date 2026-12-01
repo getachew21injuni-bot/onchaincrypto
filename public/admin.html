@@ -1288,5 +1288,8 @@ body.oc-receipt-viewer-open{overflow:hidden}
 <script id="oc-admin-receipt-viewer">
 (()=>{const modal=document.getElementById('ocReceiptViewer'),img=document.getElementById('ocReceiptViewerImage'),title=document.getElementById('ocReceiptViewerTitle'),close=document.getElementById('ocReceiptViewerClose');if(!modal||!img||!title||!close)return;let previousFocus=null;function hide(){modal.hidden=true;img.removeAttribute('src');document.body.classList.remove('oc-receipt-viewer-open');if(previousFocus&&previousFocus.isConnected)previousFocus.focus();}function show(button){const src=button.getAttribute('data-receipt-src')||'';if(!src.startsWith('data:image/'))return;previousFocus=button;title.textContent=button.getAttribute('data-receipt-name')||'Payment receipt';img.src=src;modal.hidden=false;document.body.classList.add('oc-receipt-viewer-open');close.focus();}document.addEventListener('click',event=>{const button=event.target.closest('.oc-receipt-open');if(button){event.preventDefault();show(button);return;}if(event.target===modal)hide();});close.addEventListener('click',hide);document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modal.hidden)hide();});})();
 </script>
+<style id="oc-admin-premium-final-cascade">
+@import url("/admin-premium.css");
+</style>
 </body>
 </html>
