@@ -174,7 +174,12 @@ export function createOrderBookEngine({ ROOT, serviceToken, toFirestore, fieldsF
       for(let attempt=0;attempt<3;attempt++) {
         const [buy,sell]=await Promise.all([read(access,"exchangeOrders",buyId),read(access,"exchangeOrders",sellId)]);
         if(!buy||!sell||buy.data.status!=="open"||sell.data.status!=="open") break;
-        const [buyer,seller]=await Promise.all([walletFor(access,buy.data.uid),walletFor(access,sell.data.uid)]);
+        const [buyerAccount,sellerAccount,buyer,seller]=await Promise.all([
+          read(access,"users",buy.data.uid),read(access,"users",sell.data.uid),
+          walletFor(access,buy.data.uid),walletFor(access,sell.data.uid)
+        ]);
+        if(buyerAccount?.data?.tradingEnabled===false||buyerAccount?.data?.accountStatus==="suspended"||
+           sellerAccount?.data?.tradingEnabled===false||sellerAccount?.data?.accountStatus==="suspended") break;
         try {
           const incomingIsMaker=Date.parse(data.createdAt||0)<=Date.parse(candidate.createdAt||0);
           const makerPrice=incomingIsMaker?data.limitPrice:candidate.limitPrice;
