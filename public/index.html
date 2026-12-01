@@ -7508,53 +7508,7 @@ html.oc-auth-pending body #bottomNav { display:none!important; }
 })();
 </script>
 
-<script id="oc-visitor-private-route-guard">
-(function(){
-  const privatePages=new Set(["home","markets","trade","wallet","profile","deposit","withdraw","transfer","convert","history","notifications","settings","kyc","admin","browser"]);
-  function signedIn(){
-    const currentUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;
-    if(currentUser){window.ocLoggedOut=false;return true;}
-    return false;
-  }
-  function protectRoute(page){
-    if(!privatePages.has(String(page||""))||signedIn())return false;
-    window.ocLoggedOut=true;
-    document.body.classList.add("oc-visitor-mode","oc-logged-out","oc-auth-screen");
-    document.body.classList.remove("oc-register-mode");
-    const route=window.__ocNavigatePage||window.showPage;
-    if(typeof route==="function")route("register");
-    document.getElementById("authChoiceLogin")?.click();
-    document.getElementById("authChoicePanel")?.classList.add("hidden");
-    return true;
-  }
-  const original=window.showPage;
-  if(typeof original==="function")window.showPage=function(page,...args){if(protectRoute(page))return;return original.call(this,page,...args);};
-  document.addEventListener("click",function(event){
-    if(signedIn())return;
-    const el=event.target instanceof Element?event.target:null;if(!el)return;
-    const control=el.closest("[data-page],[data-bottom-page],[data-go],[data-wallet-action],[onclick]");if(!control)return;
-    const page=control.dataset.page||control.dataset.bottomPage||control.dataset.go||control.dataset.walletAction||"";
-    if(protectRoute(page)){event.preventDefault();event.stopImmediatePropagation();}
-  },true);
-  function applyGuestGuard(){
-    if(signedIn()){
-      document.body.classList.remove("oc-visitor-mode","oc-logged-out","oc-auth-screen");
-      return;
-    }
-    document.body.classList.add("oc-visitor-mode");
-    const visible=document.querySelector('main>section[id^="page-"]:not(.hidden)');
-    if(visible&&!["page-public-market","page-register"].includes(visible.id)){
-      visible.classList.add("hidden");visible.setAttribute("hidden","");
-      const publicPage=document.getElementById("page-public-market");
-      if(publicPage){publicPage.classList.remove("hidden");publicPage.removeAttribute("hidden");}
-    }
-  }
-  applyGuestGuard();
-  window.addEventListener("pageshow",applyGuestGuard);
-  window.addEventListener("popstate",applyGuestGuard);
-  document.addEventListener("DOMContentLoaded",applyGuestGuard,{once:true});
-})();
-</script>
+
 
 
 
