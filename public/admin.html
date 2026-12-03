@@ -970,7 +970,7 @@ window.adminGetTrades=async function(){
 window.adminShowUserWalletDetails=async function(uid){
  const body=byId('detailBody');
  const esc=v=>String(v??'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- const fmt=v=>Number.isFinite(Number(v))?Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:8}):'—';
+ const fmt=v=>v===null||v===undefined||v===''?'—':Number.isFinite(Number(v))?Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:8}):'—';
  const when=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString();};
  if(!uid||uid.length>128){body.innerHTML='<div class="notice">A valid user ID is required.</div>';return;}
  body.innerHTML='<div class="content-panel"><p class="muted">Loading read-only account details and history…</p></div>';
@@ -983,12 +983,12 @@ window.adminShowUserWalletDetails=async function(uid){
   if(!response.ok||!data.ok)throw new Error(data.error||('Account history request failed (HTTP '+response.status+').'));
   const profile=data.profile||{},wallet=data.canonicalWallet||{},history=Array.isArray(data.history)?data.history:[];
   const profileCash=Number(profile.demoBalanceUSDT),canonicalCash=Number(wallet.balance);
-  const mismatch=Number.isFinite(profileCash)&&Number.isFinite(canonicalCash)&&Math.abs(profileCash-canonicalCash)>0.000001;
+  const mismatch=profile.demoBalanceUSDT!==null&&profile.demoBalanceUSDT!==undefined&&wallet.balance!==null&&wallet.balance!==undefined&&Number.isFinite(profileCash)&&Number.isFinite(canonicalCash)&&Math.abs(profileCash-canonicalCash)>0.000001;
   const profileAssets=profile.demoAssetBalances&&typeof profile.demoAssetBalances==='object'?profile.demoAssetBalances:{};
   const canonicalAssets=wallet.holdings&&typeof wallet.holdings==='object'?wallet.holdings:{};
   const assetRows=Object.entries(profileAssets).map(([asset,qty])=>'<tr><td>'+esc(asset)+'</td><td>'+esc(fmt(qty))+'</td><td>Profile wallet</td></tr>').concat(Object.entries(canonicalAssets).map(([asset,qty])=>'<tr><td>'+esc(asset)+'</td><td>'+esc(fmt(qty))+'</td><td>Trading wallet</td></tr>')).join('');
   const historyRows=history.map(item=>{
-   const before=item.balanceBefore??item.balanceBeforeUSDT??item.before??null,after=item.balanceAfter??item.balanceAfterUSDT??item.after??null;
+   const before=item.balanceBefore??item.balanceBeforeUSDT??(item.type==='transfer_sent'?item.senderBefore:item.type==='transfer_received'?item.recipientBefore:null)??item.before??null,after=item.balanceAfter??item.balanceAfterUSDT??(item.type==='transfer_sent'?item.senderAfter:item.type==='transfer_received'?item.recipientAfter:null)??item.after??null;
    const amount=item.amount??item.amountUSDT??item.amountFunding??item.qty??null;
    const actor=item.actorEmail||item.approvedBy||item.createdBy||item.actorUid||item.note||item.reason||'—';
    const status=item.status||item.result||'Recorded';
