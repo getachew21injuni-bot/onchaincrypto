@@ -481,8 +481,9 @@ test("KYC documents use private Firestore storage without Firebase Storage", () 
 test("Firebase module initializes Firestore before publishing its shared helpers", () => {
   const authModuleStart = html.indexOf('window.ocFirebaseModuleStarted = true;');
   const dbDeclaration = html.indexOf("const db = getFirestore(app);", authModuleStart);
-  const firestoreExport = html.indexOf("window.ocDepositFirestore = { db, collection, getDocs, addDoc, query, where, limit, serverTimestamp };", authModuleStart);
+  const firestoreExport = html.indexOf("window.ocDepositFirestore = {", authModuleStart);
   assert.ok(authModuleStart >= 0, "Expected the Firebase module startup marker");
   assert.ok(dbDeclaration > authModuleStart, "Firestore must be initialized inside the Firebase module");
-  assert.ok(firestoreExport > dbDeclaration, "Do not reference the const db binding before its initialization");
+  assert.ok(firestoreExport > dbDeclaration, "Do not publish Firestore helpers before the db binding is initialized");
+  assert.ok(html.includes("submitDepositRequest: async payload => (await callCreateDepositRequest(payload)).data"), "Deposit creation must be exposed through the authenticated server callable, not a browser Firestore write");
 });
