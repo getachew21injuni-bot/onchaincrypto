@@ -1134,19 +1134,64 @@ window.adminGetUserActivity=function(){
 window.__ocAdminQueueUnsubs=window.__ocAdminQueueUnsubs||[];
 window.adminShowUserWalletDetails=async function(uid){
  const body=byId('detailBody');
+ const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=v=>v===null||v===undefined||v===''?'—':(Number.isFinite(Number(v))?Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:8}):esc(v));
+ const time=v=>{if(!v)return '—';const d=v&&typeof v.toDate==='function'?v.toDate():new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString();};
  if(!uid){body.textContent='Missing user UID.';return;}
- // The complete read-only account-history implementation is loaded from its own module.
- if(typeof window.__ocLoadCompleteAccountHistory==='function'){
-  return window.__ocLoadCompleteAccountHistory(uid);
- }
- body.innerHTML='<div class="content-panel"><p class="muted">Loading complete account history…</p></div>';
+ body.innerHTML='<div class="content-panel"><p class="muted">Loading read-only account details and transaction history…</p></div>';
  try{
-  const api=window.__ocAdminFirebase;
-  if(!api||typeof api.loadCompleteUserHistory!=='function')throw new Error('Account history module is not ready. Refresh the admin page and try again.');
-  return await api.loadCompleteUserHistory(uid);
+  const current=auth.currentUser;
+  if(!current||!current.emailVerified||(current.email||'').toLowerCase()!=='getachew21.inj.uni@gmail.com')throw new Error('Verified administrator sign-in required.');
+  const token=await current.getIdToken(true);
+  const response=await fetch(tradeApi+'/v1/admin/account-history?uid='+encodeURIComponent(uid),{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+token}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||('Account history request failed (HTTP '+response.status+').'));
+  const profile=data.profile||{},wallet=data.canonicalWallet||{},records=data.records||{};
+  const profileCash=profile.demoBalanceUSDT===null||profile.demoBalanceUSDT===undefined?null:Number(profile.demoBalanceUSDT);
+  const tradingCash=wallet.balance===null||wallet.balance===undefined?null:Number(wallet.balance);
+  const mismatch=Number.isFinite(profileCash)&&Number.isFinite(tradingCash)&&Math.abs(profileCash-tradingCash)>0.005;
+  const profileAssets=profile.demoAssetBalances&&typeof profile.demoAssetBalances==='object'?profile.demoAssetBalances:{};
+  const tradingAssets=wallet.holdings&&typeof wallet.holdings==='object'?wallet.holdings:{};
+  const assetRows=(obj)=>Object.entries(obj).filter(([,v])=>Number.isFinite(Number(v))&&Number(v)!==0).map(([asset,value])=>'<tr><td>'+esc(asset)+'</td><td>'+money(value)+'</td></tr>').join('');
+  const history=[];
+  const add=(items,source,direction)=>{(Array.isArray(items)?items:[]).forEach(item=>history.push({...item,_source:source,_direction:direction||item.direction||''}));};
+  add(records.walletLedger,'Server wallet ledger');
+  add(records.demoTransactions,'Profile USDT ledger');
+  add(records.demoAssetTransactions,'Profile asset ledger');
+  add(records.internalTransfersSent,'Internal transfer · sent','sent');
+  add(records.internalTransfersReceived,'Internal transfer · received','received');
+  add(records.tradeLedger,'Completed trade ledger');
+  add(records.activeTrades,'Trade record');
+  add(records.depositRequests,'Deposit request');
+  add(records.withdrawRequests,'Withdrawal request');
+  add(records.internalTransferRequests,'Transfer request');
+  add((data.walletHistory||[]).map((item,index)=>({...item,id:item.id||'wallet-history-'+index})),'Trading wallet history');
+  const seen=new Set();
+  const unique=history.filter(item=>{
+   const requestKey=item.requestId||item.transferRequestId||item.transactionHash||'';
+   const key=requestKey?String(requestKey):String(item._source)+':'+String(item.id||item.tradeId||item.time||JSON.stringify(item));
+   if(seen.has(key))return false;seen.add(key);return true;
+  }).sort((a,b)=>{
+   const ta=Date.parse(a.createdAt||a.completedAt||a.startedAt||a.time||a.requestedAt||a.createdAtText||'')||0;
+   const tb=Date.parse(b.createdAt||b.completedAt||b.startedAt||b.time||b.requestedAt||b.createdAtText||'')||0;
+   return tb-ta;
+  });
+  const historyRows=unique.map(item=>{
+   const type=item._direction==='sent'?'Transfer sent':item._direction==='received'?'Transfer received':item.type||item.kind||item.side||item.status||'record';
+   const asset=item.asset||item.fundingAsset||item.symbol||item.from||'—';
+   const amount=item.amount??item.amountUSDT??item.amountFunding??item.fromQty??item.qty??'—';
+   const before=item.balanceBefore??item.balanceBeforeUSDT??item.senderBefore??item.recipientBefore;
+   const after=item.balanceAfter??item.balanceAfterUSDT??item.senderAfter??item.recipientAfter;
+   const pnl=item.pnl??item.pnlUSDT??item.profitLoss;
+   const status=item.status||'—';
+   const detail=[item.note,item.reason,item.actorEmail,item.approvedBy,item.reviewNote].filter(Boolean).join(' · ')||item.actorUid||'—';
+   return '<tr><td>'+esc(time(item.createdAt||item.completedAt||item.startedAt||item.time||item.requestedAt||item.createdAtText))+'</td><td>'+esc(item._source)+'</td><td>'+esc(type)+'</td><td>'+esc(asset)+'</td><td>'+money(amount)+'</td><td>'+money(before)+'</td><td>'+money(after)+'</td><td>'+esc(status)+'</td><td>'+esc(pnl===undefined?'—':money(pnl))+'</td><td>'+esc(detail)+'</td></tr>';
+  }).join('');
+  body.innerHTML='<div class="content-panel" style="margin:0"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">User account details & full history</h3><p class="muted" style="margin:5px 0 0">Read-only server records · '+esc(time(data.asOf))+'</p></div><button type="button" class="icon-btn" id="ocWalletDetailsBack">← Back to users</button></div><div style="display:flex;gap:12px;flex-wrap:wrap;margin:18px 0"><div class="oc-kyc-field"><small>Account name</small><div>'+esc(profile.displayName||'—')+'</div></div><div class="oc-kyc-field"><small>Email</small><div>'+esc(profile.email||'—')+'</div></div><div class="oc-kyc-field"><small>Country / status</small><div>'+esc(profile.country||'—')+' · '+esc(profile.accountStatus||'—')+'</div></div><div class="oc-kyc-field"><small>Firebase UID</small><div>'+esc(uid)+'</div></div></div>'+(mismatch?'<div class="notice" style="border-color:#b7791f;color:#ffdb8a"><strong>Balance source mismatch</strong><p>Profile wallet USDT cash ('+money(profileCash)+') differs from canonical trading wallet USDT cash ('+money(tradingCash)+'). These are separate records and are not combined or changed.</p></div>':'')+'<h3>Profile wallet (users document)</h3><p><strong>USDT cash: '+(profileCash===null?'Not recorded':money(profileCash))+'</strong></p><div class="table-wrap"><table><thead><tr><th>Profile asset</th><th>Quantity / balance</th></tr></thead><tbody>'+(assetRows(profileAssets)||'<tr><td colspan="2">No profile asset balances recorded.</td></tr>')+'</tbody></table></div><h3 style="margin-top:22px">Canonical trading wallet (userTradeState)</h3><p><strong>USDT cash: '+(tradingCash===null?'Not recorded':money(tradingCash))+'</strong></p><div class="table-wrap"><table><thead><tr><th>Trading asset</th><th>Quantity held</th></tr></thead><tbody>'+(assetRows(tradingAssets)||'<tr><td colspan="2">No trading asset holdings recorded.</td></tr>')+'</tbody></table></div><h3 style="margin-top:24px">Account transaction history ('+unique.length+' records)</h3><p class="muted">Completed ledgers, trades, transfers, profile transactions, and request records are shown with their source labels. A request is not proof that a deposit or withdrawal was completed.</p><div class="table-wrap"><table><thead><tr><th>Time</th><th>Source</th><th>Type</th><th>Asset</th><th>Amount / quantity</th><th>Before</th><th>After</th><th>Status</th><th>P&amp;L</th><th>Actor / note</th></tr></thead><tbody>'+(historyRows||'<tr><td colspan="10">No history records were found in the queried collections.</td></tr>')+'</tbody></table></div><p class="notice">Historical records may be incomplete across older collections. This view is read-only; no wallet balance or request is changed. Up to '+esc(data.limits?.recordsPerCollection||200)+' records per collection are retrieved.</p></div>';
+  byId('ocWalletDetailsBack')?.addEventListener('click',()=>window.adminGetLiveCollection('Users'));
  }catch(error){
   console.error('Complete user account history failed',error);
-  body.innerHTML='<div class="notice"><strong>Could not load account history.</strong><p>'+safeText(error.code||error.message||'Firestore read failed')+'</p><p>Refresh the page and verify the administrator has read access. This view does not change balances or requests.</p><button type="button" class="icon-btn" id="ocWalletDetailsBack">← Back to users</button></div>';
+  body.innerHTML='<div class="notice"><strong>Could not load account history.</strong><p>'+esc(error.code||error.message||'Account history read failed')+'</p><p>Refresh the page and verify administrator access. This view does not change balances or requests.</p><button type="button" class="icon-btn" id="ocWalletDetailsBack">← Back to users</button></div>';
   byId('ocWalletDetailsBack')?.addEventListener('click',()=>window.adminGetLiveCollection('Users'));
  }
 };
