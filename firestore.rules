@@ -202,6 +202,20 @@ service cloud.firestore {
       allow delete: if owns(uid);
     }
 
+    // Global administrator presence is readable by signed-in customers so
+    // support availability does not depend on which ticket the admin opened.
+    match /supportPresence/{presenceId} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() && presenceId == 'admin'
+        && request.resource.data.keys().hasOnly(['online','lastSeen','typing','typingUpdatedAt','adminUid'])
+        && request.resource.data.online is bool
+        && request.resource.data.typing is bool
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.typingUpdatedAt == request.time
+        && request.resource.data.adminUid == request.auth.uid;
+      allow delete: if false;
+    }
+
     // Private customer-support conversations.
     match /supportTickets/{ticketId} {
       allow create: if (
