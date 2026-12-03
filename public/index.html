@@ -1368,6 +1368,49 @@ body.oc-logged-out .oc-home-avatar-picker,body.oc-auth-screen .oc-home-avatar-pi
 <style id="oc-user-notification-alert-style">.oc-notification-bell{position:relative;min-width:40px;min-height:40px;width:40px;display:inline-flex;align-items:center;justify-content:center;color:#eaf6ff!important;border:1px solid #438dff!important;background:rgba(35,136,237,.16)!important;box-shadow:0 0 12px rgba(35,136,237,.2)}.oc-notification-bell>span:first-child{font-size:19px;line-height:1}.oc-notification-count{position:absolute;top:3px;right:3px;display:block;width:9px;height:9px;min-width:9px;padding:0;border:2px solid #10243b;border-radius:50%;background:#f6465d;color:transparent;font-size:0;line-height:0}.oc-notification-count[hidden]{display:none!important}.oc-notification-bell.hidden{display:none!important}@media(max-width:700px){.oc-notification-bell{min-width:38px;min-height:38px;width:38px;padding:6px!important}}</style>
 
 <link rel="stylesheet" href="/onchainspro-premium.css">
+<style id="oc-gold-binance-trade-refresh">
+/* Focused dark charcoal + gold trade desk; other pages retain their current theme. */
+#page-trade{--yellow:#f0b90b;--line:#292d35;--panel:#181a20;--panel2:#20242c;--text:#f0f2f5;--muted:#9299a5;color:#f0f2f5}
+#page-trade>.page-title h1{color:#f5c842;letter-spacing:.2px}
+#page-trade .panel{background:linear-gradient(155deg,#181b22 0%,#111419 100%);border:1px solid #30343d;border-radius:15px;box-shadow:0 10px 28px #0005}
+#page-trade .chart-area{background:transparent}
+#page-trade .trade-pair-trigger{color:#f5c842;background:#20242c;border:1px solid #55451b;border-radius:10px;padding:9px 13px}
+#page-trade #tradeCurrentPrice{color:#f5f6f8;font-size:clamp(26px,3vw,36px);font-weight:800;letter-spacing:-.7px}
+#page-trade .chart-wrap,#page-trade .signal-box{background:#11151b;border:1px solid #303640;border-radius:12px}
+#page-trade .signal-box h3,#page-trade .section-head h2{color:#f1c644}
+#page-trade .tag{background:#3b3012;color:#f5ca42;border:1px solid #6b5316}
+#page-trade .field{background:#101318;color:#f0f2f5;border-color:#3a3f49}
+#page-trade .field:focus{border-color:#f0b90b;box-shadow:0 0 0 2px #f0b90b20}
+#page-trade .card,#page-trade .mini-card{background:#20242c;border:1px solid #343a45;border-radius:11px}
+#page-trade .oc-orderbook-actions .buy,#page-trade #timedUpBtn{background:#0ecb81;color:#071a13;font-weight:800}
+#page-trade .oc-orderbook-actions .sell,#page-trade #timedDownBtn{background:#f6465d;color:#fff;font-weight:800}
+#page-trade #timedConfirmBtn{background:linear-gradient(135deg,#f7d66b,#e8ad08);color:#17130a;font-weight:850}
+#page-trade #timedConfirmBtn:disabled{opacity:.48}
+#page-trade #timedCancelBtn,#page-trade .secondary{background:#292e38;color:#e6e9ee;border:1px solid #444b57}
+#page-trade #timedResultBoard{background:#171b22!important;color:#edf0f4!important;border-color:#5b4a1c!important;box-shadow:0 12px 32px #0006!important}
+#page-trade #timedBoardTitle{color:#f5c842!important}
+#page-trade #timedBoardSummary{color:#aeb5c0!important}
+#page-trade #timedBoardClose{background:#292e38!important;color:#f0f2f5!important;border-color:#4a505b!important}
+#page-trade #timedBoardProfitLoss{color:#f0f2f5!important}
+#page-trade #timedBoardProfitLoss, #page-trade .oc-result-chip{font-variant-numeric:tabular-nums}
+#page-trade .oc-result-details>div,#page-trade .oc-result-chip{background:#20242c!important;color:#edf0f4!important;border-color:#363c47!important}
+#page-trade .oc-result-balance{color:#d7dce4!important}
+#page-trade .oc-trade-guidance{margin:12px 0 14px;padding:16px;border:1px solid #51431e;border-radius:13px;background:radial-gradient(ellipse at 92% 0%,#3c30131c,transparent 45%),linear-gradient(145deg,#1b1e25,#12151a);box-shadow:inset 0 1px #ffffff08}
+#page-trade .oc-guidance-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+#page-trade .oc-guidance-kicker{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#d9ae2c}
+#page-trade .oc-guidance-heading h3{margin:4px 0;color:#f4f5f7;font-size:17px}
+#page-trade .oc-guidance-heading p{margin:0;color:#9da5b1;font-size:11px}
+#page-trade .oc-guidance-live{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 9px;border:1px solid #3d463b;border-radius:20px;color:#b9d8c5;font-size:9px;font-weight:800;letter-spacing:.6px}
+#page-trade .oc-guidance-live i{width:6px;height:6px;border-radius:50%;background:#0ecb81;box-shadow:0 0 8px #0ecb81}
+#page-trade .oc-guidance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#page-trade .oc-guidance-grid article{min-width:0;padding:12px;border:1px solid #343943;border-radius:10px;background:#20242b}
+#page-trade .oc-guidance-number{display:block;margin-bottom:7px;color:#e8bb35;font-size:10px;font-weight:900;letter-spacing:1px}
+#page-trade .oc-guidance-grid strong{display:block;color:#f0f2f5;font-size:12px}
+#page-trade .oc-guidance-grid p{margin:6px 0 0;color:#a3aab5;font-size:11px;line-height:1.5}
+#page-trade .oc-guidance-foot{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid #343943;color:#9299a5;font-size:10px}
+#page-trade .oc-guidance-foot b{color:#e9bf43}
+@media(max-width:650px){#page-trade .oc-guidance-grid{grid-template-columns:1fr}#page-trade .oc-guidance-grid article{padding:10px}#page-trade .oc-guidance-foot{flex-direction:column;gap:4px}#page-trade .oc-guidance-heading{flex-wrap:wrap}}
+</style>
 </head>
 <body>
 <header>
@@ -1813,7 +1856,17 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
   <section id="page-trade" class="hidden">
     <div class="page-title"><div><h1>Trade</h1><div class="muted"></div></div></div>
     <div class="trade-layout" style="display:block">
-      <section class="panel"><div class="chart-area"><div class="page-title"><div><div class="trade-pair-picker"><button type="button" id="tradePairTitle" class="trade-pair-trigger" aria-haspopup="listbox" aria-expanded="false">BTC / USDT <span aria-hidden="true">▾</span></button><div id="tradePairMenu" class="trade-pair-menu hidden"><label class="trade-pair-search-label" for="tradePairSearch">Choose trading pair</label><input id="tradePairSearch" class="search trade-pair-search" type="search" placeholder="Search coin or symbol…" autocomplete="off"><div id="tradePairOptions" class="trade-pair-options" role="listbox" aria-label="Trading pairs"></div></div></div></div></div><div><div class="big" id="tradeCurrentPrice">$—</div><div id="tradeCurrentChange" class="muted">—</div></div></div><div class="chart-wrap"><iframe id="tradingViewChart" class="tv-chart" title="TradingView cryptocurrency candlestick chart" loading="lazy" referrerpolicy="origin" allowfullscreen src="https://www.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT&interval=15&theme=dark&style=1&locale=en&hide_top_toolbar=false&allow_symbol_change=true&save_image=false"></iframe><p class="muted tiny"></p></div><div class="chart-wrap" id="trendOverviewWrap" style="display:none"><div class="muted tiny">7-day trend overview</div><canvas id="priceChart" height="220" aria-label="Recent cryptocurrency price chart"></canvas><div id="chartStatus" class="muted tiny" aria-live="polite" style="display:none"></div></div><div class="signal-box"><div class="section-head"><h3>Live market signal</h3></div><div id="signalResult" aria-live="polite"></div></div><div class="list-row"><span class="muted">Selected asset</span><strong id="tradeAssetName">Bitcoin</strong></div><div class="list-row"><span class="muted">Available trading balance</span><strong id="tradeAvailable">$10,000.00</strong></div></div></section>
+      <section class="panel"><div class="chart-area"><div class="page-title"><div><div class="trade-pair-picker"><button type="button" id="tradePairTitle" class="trade-pair-trigger" aria-haspopup="listbox" aria-expanded="false">BTC / USDT <span aria-hidden="true">▾</span></button><div id="tradePairMenu" class="trade-pair-menu hidden"><label class="trade-pair-search-label" for="tradePairSearch">Choose trading pair</label><input id="tradePairSearch" class="search trade-pair-search" type="search" placeholder="Search coin or symbol…" autocomplete="off"><div id="tradePairOptions" class="trade-pair-options" role="listbox" aria-label="Trading pairs"></div></div></div></div></div><div><div class="big" id="tradeCurrentPrice">$—</div><div id="tradeCurrentChange" class="muted">—</div></div></div><div class="chart-wrap"><iframe id="tradingViewChart" class="tv-chart" title="TradingView cryptocurrency candlestick chart" loading="lazy" referrerpolicy="origin" allowfullscreen src="https://www.tradingview.com/widgetembed/?symbol=BINANCE%3ABTCUSDT&interval=15&theme=dark&style=1&locale=en&hide_top_toolbar=false&allow_symbol_change=true&save_image=false"></iframe><p class="muted tiny"></p></div><div class="chart-wrap" id="trendOverviewWrap" style="display:none"><div class="muted tiny">7-day trend overview</div><canvas id="priceChart" height="220" aria-label="Recent cryptocurrency price chart"></canvas><div id="chartStatus" class="muted tiny" aria-live="polite" style="display:none"></div></div><div class="signal-box"><div class="section-head"><h3>Live market signal</h3></div><div id="signalResult" aria-live="polite"></div></div>
+        <section class="oc-trade-guidance" aria-label="Trade recommendations and risk checks">
+          <div class="oc-guidance-heading"><div><span class="oc-guidance-kicker">ONCHAINS PRO · TRADE DESK</span><h3>Trade insights &amp; recommendations</h3><p>Use these checks before confirming a position.</p></div><span class="oc-guidance-live"><i></i> MARKET AWARE</span></div>
+          <div class="oc-guidance-grid">
+            <article><span class="oc-guidance-number">01</span><strong>Confirm the trend</strong><p>Compare the live signal with the chart trend. Avoid entering when price direction is unclear.</p></article>
+            <article><span class="oc-guidance-number">02</span><strong>Wait for a clean setup</strong><p>Look for a clear move and confirmation instead of chasing a sudden price spike.</p></article>
+            <article><span class="oc-guidance-number">03</span><strong>Protect your balance</strong><p>Choose an amount you can afford to risk. Avoid using your entire available balance on one trade.</p></article>
+          </div>
+          <div class="oc-guidance-foot"><span> <b>Before you trade:</b> review the pair, direction, amount and duration.</span><span>Market conditions can change quickly.</span></div>
+        </section>
+        <div class="list-row"><span class="muted">Selected asset</span><strong id="tradeAssetName">Bitcoin</strong></div><div class="list-row"><span class="muted">Available trading balance</span><strong id="tradeAvailable">$10,000.00</strong></div></div></section>
     </div>
     <section class="panel" id="liveOrderBookPanel">
       <div class="section-head"><div><h2>Order Book</h2><div class="muted tiny"><span id="orderBookPair">BTC/USDT</span> · refreshed with public market price</div></div><span class="tag" id="orderBookStatus">WAITING</span></div>
