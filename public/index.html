@@ -2438,7 +2438,7 @@ window.ocRecordActivity=recordActivity;
   const active=[...document.querySelectorAll('[id^="page-"]')].find(el=>!el.classList.contains("hidden")&&getComputedStyle(el).display!=="none");
   return active?.id?.replace(/^page-/,"")||document.body?.dataset?.page||"unknown";
  };
- const clean=value=>String(value||"").replace(/\\s+/g," ").trim().slice(0,100);
+ const clean=value=>String(value||"").replace(/\s+/g," ").trim().slice(0,100);
  document.addEventListener("click",event=>{
   const control=event.target?.closest?.('button,a,[role="button"],[data-action]');
   if(!control||control.disabled||!window.ocRecordActivity)return;
