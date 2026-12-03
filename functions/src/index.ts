@@ -63,7 +63,7 @@ export const createSupportTicket = onCall(
 );
 
 
-const supportedDepositAssets = new Set(["USDT","BTC","ETH","BNB","SOL","XRP","USDC","DOGE","TRX","TON","ADA","AVAX","SHIB","LINK","BCH","SUI","XLM","DOT","LTC","NEAR","UNI","ETC","ICP","APT","FIL","HBAR","ARB","OP","RENDER","ATOM","VET","INJ","MKR","DAI","FDUSD","PAXG","XAUT","XAU"]);
+const supportedDepositAssets = new Set(["USDT","BTC","ETH","BNB","SOL","XRP","USDC","DOGE","TRX","TON","ADA","AVAX","SHIB","LINK","BCH","SUI","XLM","DOT","LTC","NEAR","UNI","ETC","ICP","APT","FIL","HBAR","ARB","OP","RENDER","ATOM","VET","INJ","MKR","DAI","FDUSD","PAXG","XAUT","XAU","POL","AAVE","GRT","ALGO","THETA","MANA","SAND","AXS","EOS","ZEC","XMR","DASH","QNT","CAKE","FLOKI","PEPE","BONK","FET","TAO","JUP","ONDO","SEI","KAS","STX","IMX","WLD"]);
 const depositNetworks = new Set([
   "Bitcoin", "Ethereum", "TRC20", "ERC20", "BEP20", "Solana", "Polygon",
   "XRP Ledger", "Arbitrum", "Optimism", "Base", "Avalanche C-Chain",
