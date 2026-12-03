@@ -1140,7 +1140,7 @@ window.adminShowUserWalletDetails=async function(uid){
  const millis=v=>{try{if(v&&typeof v.toDate==='function')return v.toDate().getTime();if(v&&typeof v.seconds==='number')return v.seconds*1000;if(v){const d=new Date(v);return Number.isNaN(d.getTime())?0:d.getTime();}}catch{}return 0;};
  const when=v=>millis(v)?new Date(millis(v)).toLocaleString():'—';
  const entries=s=>s.docs.map(d=>({id:d.id,...d.data()}));
- const tableRows=(items,columns,empty)=>items.length?items.map(x=>'<tr>'+columns.map(c=>'<td>'+safeText(c(x))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+columns.length+'">'+safeText(empty)+'</td></tr>';
+ const tableRows=(items,rowValues,empty)=>items.length?items.map(x=>'<tr>'+rowValues(x).map(v=>'<td>'+safeText(v)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="5">'+safeText(empty)+'</td></tr>';
  try{
   const [profileSnap,walletSnap,ledgerSnap,depositSnap,withdrawSnap,activitySnap,loginSnap,transferOutSnap,transferInSnap]=await Promise.all([
    getDoc(doc(db,'users',uid)),getDoc(doc(db,'userTradeState',uid)),
