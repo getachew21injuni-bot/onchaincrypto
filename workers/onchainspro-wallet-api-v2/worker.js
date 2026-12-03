@@ -982,6 +982,102 @@ async function readFirestoreDocument(access, collectionName, id) {
    return { data: fieldsFromFirestore(document.fields), updateTime: document.updateTime };
 }
 
+async function adminWalletAdjustment(env, claims, body) {
+   const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+   const email = String(claims.email || "").toLowerCase();
+   if (!(claims.admin === true || (claims.email_verified === true && email && admins.includes(email)))) {
+      return json({ error: "Administrator access is required." }, 403);
+   }
+   const uid = typeof body.uid === "string" ? body.uid.trim() : "";
+   const requestId = typeof body.requestId === "string" ? body.requestId.trim() : "";
+   const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 240) : "";
+   const asset = typeof body.asset === "string" ? body.asset.trim().toUpperCase() : "";
+   const delta = Number(body.delta);
+   const allowedAssets = new Set(["USDT","BTC","ETH","BNB","SOL","XRP","USDC","DOGE","TRX","TON","ADA","AVAX","SHIB","LINK","BCH","SUI","XLM","DOT","LTC","NEAR","UNI","ETC","ICP","APT","FIL","HBAR","ARB","OP","RENDER","ATOM","VET","INJ","MKR","DAI","FDUSD","PAXG","XAUT","XAU"]);
+   if (!uid || uid.length > 128 || uid.includes("/") ||
+       !/^[A-Za-z0-9_-]{16,100}$/.test(requestId) || !reason ||
+       !allowedAssets.has(asset) || !Number.isFinite(delta) || delta === 0 || Math.abs(delta) > 1000000000) {
+      return json({ error: "A valid user, supported asset, unique request ID, reason and non-zero adjustment are required." }, 400);
+   }
+   const access = await serviceToken(env);
+   const wallet = await readWallet(access, uid);
+   if (!wallet || !wallet.updateTime) {
+      return json({ error: "Canonical wallet record is missing; no balance was created." }, 409);
+   }
+   const walletData = wallet.data || {};
+   const balance = Number(walletData.balance);
+   const holdings = walletData.holdings && typeof walletData.holdings === "object" && !Array.isArray(walletData.holdings) ? walletData.holdings : {};
+   const before = asset === "USDT" ? balance : Number(holdings[asset] || 0);
+   if (!Number.isFinite(balance) || balance < 0 || !Number.isFinite(before) || before < 0) {
+      return json({ error: "Canonical wallet balance is invalid." }, 409);
+   }
+   const decimals = asset === "USDT" ? 2 : 8;
+   const after = Number((before + delta).toFixed(decimals));
+   if (!Number.isFinite(after) || after < 0) {
+      return json({ error: "Insufficient " + asset + " wallet balance for this adjustment." }, 409);
+   }
+   const nextBalance = asset === "USDT" ? after : balance;
+   const nextHoldings = asset === "USDT" ? holdings : { ...holdings, [asset]: after };
+   const ledgerName = `${ROOT}/walletLedger/${encodeURIComponent(requestId)}`;
+   const prior = await fetch(ledgerName, { headers: { authorization: "Bearer " + access } });
+   if (prior.ok) return json({ error: "This request ID has already been processed." }, 409);
+   if (prior.status !== 404) throw new Error("Could not verify wallet adjustment uniqueness.");
+   const now = new Date().toISOString();
+   const notificationName = `${ROOT}/userNotifications/${encodeURIComponent(uid)}/items/admin_${encodeURIComponent(requestId)}`;
+   const writes = [
+      {
+         update: {
+            name: `${ROOT}/userTradeState/${encodeURIComponent(uid)}`,
+            fields: {
+               uid: toFirestore(uid), balance: toFirestore(nextBalance),
+               holdings: toFirestore(nextHoldings),
+               history: toFirestore(Array.isArray(walletData.history) ? walletData.history : []),
+               updatedAt: { timestampValue: now }
+            }
+         },
+         updateMask: { fieldPaths: ["uid","balance","holdings","history","updatedAt"] },
+         currentDocument: { updateTime: wallet.updateTime }
+      },
+      {
+         update: {
+            name: ledgerName,
+            fields: {
+               uid: toFirestore(uid), type: toFirestore("admin_adjustment"),
+               asset: toFirestore(asset), amount: toFirestore(delta),
+               balanceBefore: toFirestore(before), balanceAfter: toFirestore(after),
+               reason: toFirestore(reason), actorUid: toFirestore(claims.sub),
+               actorEmail: toFirestore(email), requestId: toFirestore(requestId),
+               source: toFirestore("admin-server-wallet"), createdAt: { timestampValue: now }
+            }
+         },
+         currentDocument: { exists: false }
+      },
+      {
+         update: {
+            name: notificationName,
+            fields: {
+               kind: toFirestore(delta > 0 ? "wallet_credit" : "wallet_adjustment"),
+               title: toFirestore(delta > 0 ? "Wallet credited" : "Wallet balance adjusted"),
+               message: toFirestore(Math.abs(delta).toLocaleString() + " " + asset + (delta > 0 ? " was credited to your wallet." : " was deducted from your wallet.") + " Your updated balance is available in your account."),
+               createdAt: { timestampValue: now }, readAt: { nullValue: null },
+               createdBy: toFirestore(claims.sub), source: toFirestore("admin-server-wallet")
+            }
+         },
+         currentDocument: { exists: false }
+      }
+   ];
+   const commit = await fetch(ROOT + ":commit", {
+      method: "POST",
+      headers: { authorization: "Bearer " + access, "content-type": "application/json" },
+      body: JSON.stringify({ writes })
+   });
+   if (commit.status === 409 || commit.status === 412) {
+      return json({ error: "Wallet changed during this request. Refresh and retry with a new request ID." }, 409);
+   }
+   if (!commit.ok) throw new Error("Atomic server wallet adjustment failed.");
+   return json({ ok: true, uid, asset, balance: nextBalance, assetBalance: after, requestId, ledger: "walletLedger/" + requestId });
+}
+
 async function adminReviewDeposit(env, claims, body) {
    const email = String(claims.email || "").toLowerCase();
    if (!(claims.admin === true || (claims.email_verified === true && email === "getachew21.inj.uni@gmail.com"))) {
@@ -1095,14 +1191,14 @@ async function adminReviewDeposit(env, claims, body) {
    if (priorLedger.ok) return json({ error: "This transaction has already been credited." }, 409);
    if (priorLedger.status !== 404) throw new Error("Could not verify deposit transaction uniqueness.");
 
-   const profileData = profile.data || {};
-   const walletData = wallet?.data || {};
-   const profileAssets = profileData.demoAssetBalances && typeof profileData.demoAssetBalances === "object" && !Array.isArray(profileData.demoAssetBalances)
-      ? profileData.demoAssetBalances : {};
+   if (!wallet || !wallet.updateTime) {
+      return json({ error: "Canonical wallet record is missing; no deposit was credited." }, 409);
+   }
+   const walletData = wallet.data || {};
    const holdings = walletData.holdings && typeof walletData.holdings === "object" && !Array.isArray(walletData.holdings)
-      ? walletData.holdings : { ...profileAssets };
+      ? walletData.holdings : {};
    const history = Array.isArray(walletData.history) ? walletData.history : [];
-   const currentBalance = wallet && walletData.balance !== undefined ? Number(walletData.balance) : Number(profileData.demoBalanceUSDT ?? 0);
+   const currentBalance = Number(walletData.balance);
    const before = asset === "USDT" ? currentBalance : Number(holdings[asset] || 0);
    if (!Number.isFinite(currentBalance) || currentBalance < 0 || !Number.isFinite(before) || before < 0) {
       return json({ error: "Customer wallet balance is invalid." }, 409);
@@ -1111,10 +1207,6 @@ async function adminReviewDeposit(env, claims, body) {
    const after = Number((before + amount).toFixed(decimals));
    const nextBalance = asset === "USDT" ? after : currentBalance;
    const nextHoldings = asset === "USDT" ? holdings : { ...holdings, [asset]: after };
-   const profileFields = asset === "USDT"
-      ? { demoBalanceUSDT: toFirestore(after), demoBalanceUpdatedAt: { timestampValue: now } }
-      : { demoAssetBalances: toFirestore(nextHoldings), demoAssetBalancesUpdatedAt: { timestampValue: now }, demoAssetBalancesUpdatedBy: toFirestore(email) };
-
    const walletWrite = {
       update: {
          name: `${ROOT}/userTradeState/${encodeURIComponent(uid)}`,
@@ -1143,7 +1235,6 @@ async function adminReviewDeposit(env, claims, body) {
    };
    const writes = [
       walletWrite,
-      profileWrite,
       requestUpdate,
       {
          update: { name: walletLedgerName, fields: ledgerFields },
@@ -1157,7 +1248,7 @@ async function adminReviewDeposit(env, claims, body) {
                balanceBeforeUSDT: toFirestore(before), balanceAfterUSDT: toFirestore(after),
                createdAt: { timestampValue: now }, createdAtText: toFirestore(now),
                createdBy: toFirestore(claims.sub), note: toFirestore("Verified external deposit request"),
-               source: toFirestore("admin-demo"), status: toFirestore("completed")
+               source: toFirestore("admin-server-deposit"), status: toFirestore("completed")
             } : {
                uid: toFirestore(uid), type: toFirestore("deposit"), asset: toFirestore(asset),
                amount: toFirestore(amount), balanceBefore: toFirestore(before), balanceAfter: toFirestore(after),
@@ -1175,7 +1266,7 @@ async function adminReviewDeposit(env, claims, body) {
                kind: toFirestore("deposit"), title: toFirestore("Deposit approved"),
                message: toFirestore("Your deposit of " + amount.toLocaleString() + " " + asset + " has been approved and credited to your Onchain account."),
                createdAt: { timestampValue: now }, readAt: { nullValue: null },
-               createdBy: toFirestore(claims.sub), source: toFirestore("admin-demo")
+               createdBy: toFirestore(claims.sub), source: toFirestore("admin-review")
             }
          },
          currentDocument: { exists: false }
@@ -1479,6 +1570,13 @@ export default {
          }
 
 
+
+         if (url.pathname === "/v1/admin/adjust-wallet" && request.method === "POST") {
+            const result = await adminWalletAdjustment(env, claims, await request.json());
+            const headers = new Headers(result.headers);
+            for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+            return new Response(result.body, { status: result.status, headers });
+         }
 
          if (
 
