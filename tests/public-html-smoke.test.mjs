@@ -13,6 +13,7 @@ const admin = await readFile("public/admin.html", "utf8");
 const serverTrades = await readFile("public/server-trades.js", "utf8");
 const tradeEngine = await readFile("workers/onchainspro-wallet-api-v2/trade-engine.js", "utf8");
 const tradeWorker = await readFile("workers/onchainspro-wallet-api-v2/worker.js", "utf8");
+const firestoreRules = await readFile("firestore.rules", "utf8");
 
 
 test("Admin activity records signed-in page views, button clicks, and every restored Quick Trade result once", () => {
@@ -25,6 +26,14 @@ test("Admin activity records signed-in page views, button clicks, and every rest
   assert.ok(serverTrades.includes('"quick-trade-completed-" + completedActivityId'), "Trade completion events must use a stable event key to avoid duplicate records across reloads");
 });
 
+
+test("Firestore permits signed-in users to save their own button-click activity", () => {
+  const activityRule = firestoreRules.match(/match \/userActivityEvents\/\{eventId\} \{[\\s\\S]*?allow read: if isAdmin\(\) \|\| \(signedIn\(\) && resource\.data\.uid == request\.auth\.uid\);/);
+  assert.ok(activityRule, "Expected the user activity collection to remain protected");
+  assert.ok(activityRule[0].includes("'button_click'"), "Button-click events must be accepted by Firestore rules");
+  assert.ok(activityRule[0].includes("request.resource.data.uid == request.auth.uid"), "Users may create only their own activity records");
+  assert.ok(activityRule[0].includes("allow read: if isAdmin()"), "Only administrators may read activity across accounts");
+});
 
 test("Admin support inbox puts the newest conversation first and displays activity times", async () => {
   const supportAdmin = await readFile("public/support-admin.js", "utf8");
