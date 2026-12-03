@@ -15,5 +15,3 @@ async function send(){const text=$("oc-reply").value.trim(),senderName=String($(
 async function changeStatus(){if(!selected||!isAdmin())return;try{await updateDoc(doc(db,"supportTickets",selected),{status:$("oc-status").value,updatedAt:serverTimestamp()});$("oc-note").textContent="Status saved"}catch(e){$("oc-note").textContent="Failed: "+e.message}}
 onAuthStateChanged(auth,u=>{me=u;if($("detailTitle")?.textContent==="Support")window.renderSupportInbox?.()});
 
-// Load the full read-only account-history view after the admin Firebase app is ready.
-import('./user-account-history.js').catch(error=>console.error('User account history module failed to load:',error));
