@@ -502,15 +502,15 @@ async function renderDemoFinance(view){
   }).join('');
   const txRows=txs.map(t=>'<tr><td>'+esc(t.createdAtText||'Recorded')+'</td><td>'+esc(t.uid||'—')+'</td><td>'+esc(t.type)+'</td><td>'+Number(t.amount??0).toLocaleString(undefined,{maximumFractionDigits:8})+' '+esc(t.asset||'USDT')+'</td><td>'+Number(t.balanceAfter??0).toLocaleString(undefined,{maximumFractionDigits:8})+' '+esc(t.asset||'USDT')+'</td><td>'+esc(t.note||'—')+'</td></tr>').join('');
   body.innerHTML='<div style="display:grid;gap:16px">'+
-   '<div class="notice" style="border-color:#1d8065;background:linear-gradient(120deg,#0d332b,#102333);font-size:13px"><strong style="color:#6ee7b7;font-size:14px">INTERNAL ACCOUNT BALANCE ADJUSTMENT</strong><p style="margin:6px 0 0">When submitted, the selected user’s Firestore account ledger is updated. The user’s account refreshes automatically. This is an internal balance adjustment, not a blockchain deposit, exchange custody or a payout.</p></div>'+
+   '<div class="notice" style="border-color:#1d8065;background:linear-gradient(120deg,#0d332b,#102333);font-size:13px"><strong style="color:#6ee7b7;font-size:14px">'+(view==='Deposits'?'SERVER-CONTROLLED WALLET CREDIT':'DEMO / PRACTICE BALANCE DEDUCTION')+'</strong><p style="margin:6px 0 0">'+(view==='Deposits'?'Credits one selected asset through the authenticated Cloudflare wallet API. The canonical userTradeState wallet and walletLedger are updated together. This is an internal account credit, not proof of an external blockchain payment.':'This changes the demo/practice balance only. It does not change the canonical server wallet or send funds.')+'</p></div>'+
    '<form id="demoFinanceForm" class="content-panel" style="margin:0;display:grid;gap:13px;border:1px solid #267b68;box-shadow:0 12px 35px #0003">'+
-   '<div><h3 style="margin:0 0 5px;font-size:20px">'+(view==='Deposits'?'＋ Add account balance':'− Deduct account balance')+'</h3><p class="muted" style="margin:0">Choose one coin or apply the same quantity to all supported assets.</p></div>'+
+   '<div><h3 style="margin:0 0 5px;font-size:20px">'+(view==='Deposits'?'＋ Credit server wallet':'− Deduct demo balance')+'</h3><p class="muted" style="margin:0">'+(view==='Deposits'?'Select exactly one asset. The server checks the wallet and records an audit ledger entry.':'Demo-only adjustment. Choose one coin or apply the same quantity to supported demo assets.')+'</p></div>'+ 
    '<label style="display:grid;gap:6px;font-weight:700">USER ACCOUNT<select name="uid" required style="width:100%;padding:13px;border-radius:10px;background:#102333;color:white;border:1px solid #526878">'+opts+'</select></label>'+
-   '<label style="display:grid;gap:6px;font-weight:700">COIN / ASSET<select name="asset" required style="width:100%;padding:13px;border-radius:10px;background:#102333;color:white;border:1px solid #526878"><option value="__ALL__">✦ ALL SUPPORTED ASSETS</option>'+assetOptions+'</select></label>'+
+   '<label style="display:grid;gap:6px;font-weight:700">COIN / ASSET<select name="asset" required style="width:100%;padding:13px;border-radius:10px;background:#102333;color:white;border:1px solid #526878">'+(view==='Deposits'?'':'<option value="__ALL__">✦ ALL SUPPORTED ASSETS (DEMO)</option>')+''+assetOptions+'</select></label>'+
    '<label style="display:grid;gap:6px;font-weight:700">AMOUNT<input name="amount" type="number" min="0.00000001" max="1000000000" step="any" required placeholder="Enter quantity for selected coin(s)" style="width:100%;padding:13px;border-radius:10px;background:#102333;color:white;border:1px solid #526878"></label>'+
    '<label style="display:grid;gap:6px;font-weight:700">ADMIN NOTE (OPTIONAL)<input name="note" maxlength="200" placeholder="Reason for this account adjustment" style="width:100%;padding:13px;border-radius:10px;background:#102333;color:white;border:1px solid #526878"></label>'+
    '<button class="icon-btn" type="submit" style="background:'+(view==='Deposits'?'linear-gradient(90deg,#087b56,#12a879)':'linear-gradient(90deg,#813246,#bd4058)')+';border:0;padding:16px;font-size:16px;font-weight:850;box-shadow:0 8px 22px #0004">'+(view==='Deposits'?'＋ ADD TO USER WALLET':'− CONFIRM BALANCE DEDUCTION')+'</button><p id="demoFinanceMessage" class="muted" role="status" aria-live="polite" style="margin:0"></p></form>'+
-   '<div class="content-panel" style="margin:0"><div class="panel-head"><h3>Registered user wallet balances</h3><span class="tag">'+users.length+' profiles</span></div><div style="display:grid;gap:10px;margin:12px 0 16px"><label style="display:grid;gap:6px;font-weight:700">Select one or more users to reset<select id="resetWalletUsers" multiple size="6" style="width:100%;padding:12px;border-radius:10px;background:#102333;color:white;border:1px solid #526878;min-height:150px">'+opts+'</select><span class="muted" style="font-size:12px">On a computer, hold Ctrl (Windows) or Command (Mac) to select multiple users. On a phone, tap each user to select or deselect.</span></label><label style="display:grid;gap:6px;font-weight:700">Reset reason (required)<input id="resetWalletReason" maxlength="240" placeholder="e.g. Correcting an account balance" style="width:100%;padding:12px;border-radius:10px;background:#102333;color:white;border:1px solid #526878"></label><button id="resetWalletBalanceBtn" class="icon-btn" type="button" style="background:#9a3048;border:0;padding:14px;font-weight:800">Reset selected wallets to zero</button><p id="resetWalletMessage" class="muted" role="status" aria-live="polite" style="margin:0">Only selected users are reset. Wallet history and user accounts are preserved. Each reset is recorded in the secure wallet ledger.</p></div><div class="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>USDT balance</th><th>Other coin balances</th><th>Status</th></tr></thead><tbody>'+userRows+'</tbody></table></div></div>'+
+   '<div class="content-panel" style="margin:0"><div class="panel-head"><h3>Registered user wallet balances</h3><span class="tag">'+users.length+' profiles</span></div><div style="display:grid;gap:10px;margin:12px 0 16px"><label style="display:grid;gap:6px;font-weight:700">Select one or more users to reset<select id="resetWalletUsers" multiple size="6" style="width:100%;padding:12px;border-radius:10px;background:#102333;color:white;border:1px solid #526878;min-height:150px">'+opts+'</select><span class="muted" style="font-size:12px">On a computer, hold Ctrl (Windows) or Command (Mac) to select multiple users. On a phone, tap each user to select or deselect.</span></label><label style="display:grid;gap:6px;font-weight:700">Reset reason (required)<input id="resetWalletReason" maxlength="240" placeholder="e.g. Correcting an account balance" style="width:100%;padding:12px;border-radius:10px;background:#102333;color:white;border:1px solid #526878"></label><button id="resetWalletBalanceBtn" class="icon-btn" type="button" style="background:#9a3048;border:0;padding:14px;font-weight:800">Reset selected wallets to zero</button><p id="resetWalletMessage" class="muted" role="status" aria-live="polite" style="margin:0">Only selected users are reset. Wallet history and user accounts are preserved. Each reset is recorded in the secure wallet ledger.</p></div><div class="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Demo USDT balance</th><th>Other coin balances</th><th>Status</th></tr></thead><tbody>'+userRows+'</tbody></table></div></div>'+
    '<div class="content-panel" style="margin:0"><h3 style="margin-top:0">Recent account '+(view==='Deposits'?'credits':'deductions')+'</h3><div class="table-wrap"><table><thead><tr><th>Time</th><th>User UID</th><th>Type</th><th>Amount</th><th>Balance after</th><th>Note</th></tr></thead><tbody>'+(txRows||'<tr><td colspan="6">No account adjustments recorded yet.</td></tr>')+'</tbody></table></div></div></div>';
   await renderRequestQueue(view);
   if(view==='Deposits'){
@@ -566,7 +566,22 @@ async function renderDemoFinance(view){
    const selected=users.find(u=>u.id===uid);if(!selected){msg.textContent='Selected user no longer exists. Refresh and try again.';return;}
    const targets=asset==='__ALL__'?assets:[asset];
    if(!targets.length||targets.some(a=>!assets.includes(a))){msg.textContent='Select a supported coin.';return;}
-   const isDeposit=view==='Deposits',oldMap={...(selected.demoAssetBalances||{})},nextMap={...oldMap};
+   const isDeposit=view==='Deposits';
+   if(isDeposit){
+    if(asset==='__ALL__'||!assets.includes(asset)){msg.textContent='Choose one supported asset for a server wallet credit.';return;}
+    const serverButton=form.querySelector('button[type=submit]');serverButton.disabled=true;msg.textContent='Sending secure wallet credit to the server…';
+    try{
+     const requestId='admin_'+crypto.randomUUID().replace(/-/g,'');
+     const result=await window.__ocAdminFirebase.adjustWallet({uid,asset,delta:amount,requestId,reason:note||'Administrator wallet credit'});
+     const credited=result.data;
+     msg.textContent='Server wallet credited: '+amount.toLocaleString()+' '+asset+'. Updated '+asset+' balance: '+Number(credited.assetBalance||0).toLocaleString()+'. Audit saved in walletLedger/'+requestId+'.';
+     await renderDemoFinance(view);
+    }catch(serverError){
+     msg.textContent='Server wallet credit failed: '+(serverError.message||'unknown error')+'. No successful credit was confirmed.';
+    }finally{serverButton.disabled=false;}
+    return;
+   }
+   const oldMap={...(selected.demoAssetBalances||{})},nextMap={...oldMap};
    let usdtBefore=Math.max(0,Number(selected.demoBalanceUSDT)||0),usdtAfter=usdtBefore;
    const changes=[];
    for(const symbol of targets){
@@ -891,6 +906,20 @@ window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,set
  let result={};
  try{result=raw?JSON.parse(raw):{};}catch{result={error:raw.slice(0,300)};}
  if(!response.ok||!result.ok)throw new Error(result.error||("Deposit review failed (HTTP "+response.status+")."));
+ return {data:result};
+},adjustWallet:async(payload)=>{
+ const user=auth.currentUser;if(!user)throw new Error("Administrator sign-in is required.");
+ const token=await user.getIdToken(true);
+ let response;
+ try{
+  response=await fetch("https://onchainspro-wallet-api-v2.getachew21.inj-uni.workers.dev/v1/admin/adjust-wallet",{method:"POST",mode:"cors",cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ }catch(networkError){
+  console.error("Secure wallet adjustment could not reach the wallet API:",networkError);
+  throw new Error("The secure wallet API could not be reached. No wallet balance was changed.");
+ }
+ const raw=await response.text();let result={};
+ try{result=raw?JSON.parse(raw):{};}catch{result={error:raw.slice(0,300)};}
+ if(!response.ok||!result.ok)throw new Error(result.error||("Wallet adjustment failed (HTTP "+response.status+")."));
  return {data:result};
 }};
 const safeText=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
