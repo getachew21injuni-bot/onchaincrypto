@@ -2426,6 +2426,51 @@ function recordActivity(type,title,details,status="Recorded",eventKey=""){
  renderActivityHistory();
 }
 window.ocRecordActivity=recordActivity;
+
+// Record user-facing interactions without collecting form values, passwords,
+// payment details, private keys, or other typed content. A click is not proof
+// that the requested operation succeeded; business-result events remain separate.
+(function installUserInteractionAudit(){
+ if(window.__ocInteractionAuditInstalled)return;
+ window.__ocInteractionAuditInstalled=true;
+ let lastKey="",lastAt=0;
+ const currentPage=()=>{
+  const active=[...document.querySelectorAll('[id^="page-"]')].find(el=>!el.classList.contains("hidden")&&getComputedStyle(el).display!=="none");
+  return active?.id?.replace(/^page-/,"")||document.body?.dataset?.page||"unknown";
+ };
+ const clean=value=>String(value||"").replace(/\\s+/g," ").trim().slice(0,100);
+ document.addEventListener("click",event=>{
+  const control=event.target?.closest?.('button,a,[role="button"],[data-action]');
+  if(!control||control.disabled||!window.ocRecordActivity)return;
+  const user=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;
+  if(!user?.uid)return;
+  const label=clean(control.getAttribute("aria-label")||control.getAttribute("title")||control.dataset?.action||control.innerText||control.textContent||control.id||control.tagName);
+  if(!label)return;
+  const page=currentPage();
+  const destination=clean(control.dataset?.page||control.dataset?.view||control.getAttribute("href")||"");
+  const element=clean(control.id||control.getAttribute("data-action")||control.tagName.toLowerCase());
+  const key=page+"|"+element+"|"+label;
+  const now=Date.now();
+  if(key===lastKey&&now-lastAt<1200)return;
+  lastKey=key;lastAt=now;
+  const detail=["Page: "+page,"Control: "+label,"Element: "+element,destination?"Destination: "+destination:""].filter(Boolean).join(" · ");
+  const nav=!!control.closest("nav")||control.hasAttribute("data-page")||control.hasAttribute("data-view")||/nav|menu|tab/i.test(String(control.className||"")+" "+element);
+  window.ocRecordActivity("button_click","Clicked "+label,detail,"Click recorded; operation outcome not confirmed");
+  if(nav&&destination){
+   const target=destination.replace(/^.*#/, "").replace(/^page-/,"").replace(/[^A-Za-z0-9 _-]/g,"").trim()||label;
+   window.ocRecordActivity("page_view","Opened "+target+" page","Navigation from "+page+" using "+label,"Page navigation recorded");
+  }
+ },true);
+ document.addEventListener("submit",event=>{
+  const form=event.target;
+  if(!(form instanceof HTMLFormElement)||!window.ocRecordActivity)return;
+  const user=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;
+  if(!user?.uid)return;
+  const name=clean(form.getAttribute("aria-label")||form.getAttribute("data-action")||form.id||form.getAttribute("name")||"account form");
+  const page=currentPage();
+  window.ocRecordActivity("button_click","Submitted "+name,"Page: "+page+" · Form submitted; result is recorded separately by the relevant workflow","Submission recorded; outcome pending");
+ },true);
+})();
 function renderActivityHistory(){
  const homeHost=$("homeActivityHistoryRows");
  const homeFilter=$("homeHistoryFilter")?.value||"7days";
