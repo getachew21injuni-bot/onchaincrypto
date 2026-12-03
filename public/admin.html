@@ -1164,7 +1164,8 @@ window.adminShowUserWalletDetails=async function(uid){
   add(records.activeTrades,'Trade record');
   add(records.depositRequests,'Deposit request');
   add(records.withdrawRequests,'Withdrawal request');
-  add(records.internalTransferRequests,'Transfer request');
+  add(records.internalTransferRequestsSent,'Transfer request · sent','sent');
+  add(records.internalTransferRequestsReceived,'Transfer request · received','received');
   add((data.walletHistory||[]).map((item,index)=>({...item,id:item.id||'wallet-history-'+index})),'Trading wallet history');
   const seen=new Set();
   const unique=history.filter(item=>{
