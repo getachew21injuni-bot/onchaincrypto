@@ -63,9 +63,10 @@ export const createSupportTicket = onCall(
 );
 
 
-const supportedDepositAssets = new Set(["USDT", "BTC", "ETH", "BNB", "TRX", "SOL", "USDC"]);
+const supportedDepositAssets = new Set(["USDT","BTC","ETH","BNB","SOL","XRP","USDC","DOGE","TRX","TON","ADA","AVAX","SHIB","LINK","BCH","SUI","XLM","DOT","LTC","NEAR","UNI","ETC","ICP","APT","FIL","HBAR","ARB","OP","RENDER","ATOM","VET","INJ","MKR","DAI","FDUSD","PAXG","XAUT","XAU"]);
 const depositNetworks = new Set([
-  "TRC20", "ERC20", "BEP20", "Bitcoin", "Ethereum", "Solana", "Polygon",
+  "Bitcoin", "Ethereum", "TRC20", "ERC20", "BEP20", "Solana", "Polygon",
+  "XRP Ledger", "Arbitrum", "Optimism", "Base", "Avalanche C-Chain",
 ]);
 
 function requireSignedIn(request: { auth?: { uid: string; token: Record<string, unknown> } | null }) {
