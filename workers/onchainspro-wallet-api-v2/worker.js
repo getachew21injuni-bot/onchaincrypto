@@ -1098,8 +1098,9 @@ async function adminReviewDeposit(env, claims, body) {
    }
 
    const now = new Date().toISOString();
-   const requestName = `${ROOT}/depositRequests/${encodeURIComponent(requestId)}`;
-   const auditName = `${ROOT}/adminAuditLogs/deposit_${encodeURIComponent(requestId)}`;
+   const DOCUMENT_ROOT = `projects/${PROJECT_ID}/databases/(default)/documents`;
+   const requestName = `${DOCUMENT_ROOT}/depositRequests/${encodeURIComponent(requestId)}`;
+   const auditName = `${DOCUMENT_ROOT}/adminAuditLogs/deposit_${encodeURIComponent(requestId)}`;
    const requestUpdate = {
       update: {
          name: requestName,
@@ -1116,7 +1117,7 @@ async function adminReviewDeposit(env, claims, body) {
 
    if (decision === "rejected") {
       const uid = typeof requestRecord.data.uid === "string" ? requestRecord.data.uid.trim() : "";
-      const notificationName = uid ? `${ROOT}/userNotifications/${encodeURIComponent(uid)}/items/deposit_${encodeURIComponent(requestId)}` : "";
+      const notificationName = uid ? `${DOCUMENT_ROOT}/userNotifications/${encodeURIComponent(uid)}/items/deposit_${encodeURIComponent(requestId)}` : "";
       const writes = [
          requestUpdate,
          {
@@ -1186,8 +1187,9 @@ async function adminReviewDeposit(env, claims, body) {
    ));
    const hashKey = Array.from(hashBytes, value => value.toString(16).padStart(2, "0")).join("");
    const walletLedgerId = "deposit_" + hashKey;
-   const walletLedgerName = `${ROOT}/walletLedger/${walletLedgerId}`;
-   const priorLedger = await fetch(walletLedgerName, { headers: { authorization: "Bearer " + access } });
+   const walletLedgerUrl = `${ROOT}/walletLedger/${walletLedgerId}`;
+   const walletLedgerName = `${DOCUMENT_ROOT}/walletLedger/${walletLedgerId}`;
+   const priorLedger = await fetch(walletLedgerUrl, { headers: { authorization: "Bearer " + access } });
    if (priorLedger.ok) return json({ error: "This transaction has already been credited." }, 409);
    if (priorLedger.status !== 404) throw new Error("Could not verify deposit transaction uniqueness.");
 
@@ -1209,7 +1211,7 @@ async function adminReviewDeposit(env, claims, body) {
    const nextHoldings = asset === "USDT" ? holdings : { ...holdings, [asset]: after };
    const walletWrite = {
       update: {
-         name: `${ROOT}/userTradeState/${encodeURIComponent(uid)}`,
+         name: `${DOCUMENT_ROOT}/userTradeState/${encodeURIComponent(uid)}`,
          fields: {
             uid: toFirestore(uid), balance: toFirestore(nextBalance),
             holdings: toFirestore(nextHoldings), history: toFirestore(history),
@@ -1237,7 +1239,7 @@ async function adminReviewDeposit(env, claims, body) {
       },
       {
          update: {
-            name: `${ROOT}/${asset === "USDT" ? "demoTransactions" : "demoAssetTransactions"}/deposit_${encodeURIComponent(requestId)}`,
+            name: `${DOCUMENT_ROOT}/${asset === "USDT" ? "demoTransactions" : "demoAssetTransactions"}/deposit_${encodeURIComponent(requestId)}`,
             fields: asset === "USDT" ? {
                uid: toFirestore(uid), type: toFirestore("deposit"), amountUSDT: toFirestore(amount),
                balanceBeforeUSDT: toFirestore(before), balanceAfterUSDT: toFirestore(after),
@@ -1256,7 +1258,7 @@ async function adminReviewDeposit(env, claims, body) {
       },
       {
          update: {
-            name: `${ROOT}/userNotifications/${encodeURIComponent(uid)}/items/deposit_${encodeURIComponent(requestId)}`,
+            name: `${DOCUMENT_ROOT}/userNotifications/${encodeURIComponent(uid)}/items/deposit_${encodeURIComponent(requestId)}`,
             fields: {
                kind: toFirestore("deposit"), title: toFirestore("Deposit approved"),
                message: toFirestore("Your deposit of " + amount.toLocaleString() + " " + asset + " has been approved and credited to your Onchain account."),
