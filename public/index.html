@@ -1382,7 +1382,11 @@ body.oc-logged-out .oc-home-avatar-picker,body.oc-auth-screen .oc-home-avatar-pi
 #page-trade .field{background:#101318;color:#f0f2f5;border-color:#3a3f49}
 #page-trade .field:focus{border-color:#f0b90b;box-shadow:0 0 0 2px #f0b90b20}
 #page-trade .card,#page-trade .mini-card{background:#20242c;border:1px solid #343a45;border-radius:11px}
-#page-trade .oc-orderbook-actions .buy,#page-trade #timedUpBtn{background:#0ecb81;color:#071a13;font-weight:800}
+#page-trade .buy,#page-trade .oc-orderbook-actions .buy,#page-trade #timedUpBtn{background:#0ecb81!important;background-image:linear-gradient(135deg,#16d995,#08a66b)!important;color:#061b12!important;border:1px solid #18d99a!important;font-weight:850;box-shadow:0 4px 14px #0ecb8130}
+#page-trade .sell,#page-trade .oc-orderbook-actions .sell,#page-trade #timedDownBtn{background:#f6465d!important;background-image:linear-gradient(135deg,#ff6476,#df304b)!important;color:#fff!important;border:1px solid #ff6476!important;font-weight:850;box-shadow:0 4px 14px #f6465d30}
+#page-trade .buy:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+#page-trade .sell:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+#page-trade .buy:focus-visible,#page-trade .sell:focus-visible{outline:2px solid #f5c842;outline-offset:3px}
 #page-trade .oc-orderbook-actions .sell,#page-trade #timedDownBtn{background:#f6465d;color:#fff;font-weight:800}
 #page-trade #timedConfirmBtn{background:linear-gradient(135deg,#f7d66b,#e8ad08);color:#17130a;font-weight:850}
 #page-trade #timedConfirmBtn:disabled{opacity:.48}
