@@ -1343,6 +1343,99 @@ async function adminResetWallets(env, claims, body) {
   return json({ ok: true, resetCount: uids.length, uids, batchId, audit: "walletLedger" });
 }
 
+
+async function adminAccountHistory(env, claims, uid) {
+  const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+  const email = String(claims.email || "").toLowerCase();
+  if (!(claims.admin === true || (claims.email_verified === true && email && admins.includes(email)))) {
+    return json({ error: "Administrator access is required." }, 403);
+  }
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(uid)) {
+    return json({ error: "A valid user UID is required." }, 400);
+  }
+
+  const access = await serviceToken(env);
+  async function listForUser(collectionId, fieldPath = "uid") {
+    const response = await fetch(ROOT + ":runQuery", {
+      method: "POST",
+      headers: { authorization: "Bearer " + access, "content-type": "application/json" },
+      body: JSON.stringify({ structuredQuery: {
+        from: [{ collectionId }],
+        where: { fieldFilter: {
+          field: { fieldPath },
+          op: "EQUAL",
+          value: { stringValue: uid }
+        } },
+        limit: 200
+      } })
+    });
+    if (response.status === 404) return [];
+    if (!response.ok) throw new Error("Account history could not be read from Firestore (" + collectionId + ").");
+    const rows = await response.json();
+    return (Array.isArray(rows) ? rows : []).filter(row => row.document).map(row => ({
+      id: row.document.name.split("/").pop(),
+      ...(fieldsFromFirestore(row.document.fields) || {})
+    }));
+  }
+
+  const [
+    profileRecord, walletRecord, walletLedger, demoTransactions,
+    demoAssetTransactions, sentTransfers, receivedTransfers, tradeLedger,
+    activeTrades, depositRequests, withdrawRequests, transferRequests
+  ] = await Promise.all([
+    readFirestoreDocument(access, "users", uid),
+    readWallet(access, uid),
+    listForUser("walletLedger"),
+    listForUser("demoTransactions"),
+    listForUser("demoAssetTransactions"),
+    listForUser("internalTransfers", "senderUid"),
+    listForUser("internalTransfers", "recipientUid"),
+    listForUser("tradeLedger"),
+    listForUser("activeTrades"),
+    listForUser("depositRequests"),
+    listForUser("withdrawRequests"),
+    listForUser("internalTransferRequests")
+  ]);
+
+  if (!profileRecord) return json({ error: "Customer profile was not found." }, 404);
+  const p = profileRecord.data || {};
+  const profile = {
+    uid,
+    displayName: p.displayName || [p.firstName, p.lastName].filter(Boolean).join(" ") || "",
+    email: p.email || "",
+    country: p.country || "",
+    accountStatus: p.accountStatus || "active",
+    createdAt: p.createdAt || p.createdAtText || null,
+    demoBalanceUSDT: p.demoBalanceUSDT ?? null,
+    demoAssetBalances: p.demoAssetBalances && typeof p.demoAssetBalances === "object" ? p.demoAssetBalances : {}
+  };
+  const wallet = walletRecord ? (walletRecord.data || {}) : null;
+
+  return json({
+    uid,
+    profile,
+    profileUpdateTime: profileRecord.updateTime || null,
+    canonicalWallet: wallet,
+    canonicalWalletUpdateTime: walletRecord?.updateTime || null,
+    walletHistory: Array.isArray(wallet?.history) ? wallet.history : [],
+    records: {
+      walletLedger,
+      demoTransactions,
+      demoAssetTransactions,
+      internalTransfersSent: sentTransfers.map(record => ({ ...record, direction: "sent" })),
+      internalTransfersReceived: receivedTransfers.map(record => ({ ...record, direction: "received" })),
+      tradeLedger,
+      activeTrades,
+      depositRequests,
+      withdrawRequests,
+      internalTransferRequests: transferRequests
+    },
+    limits: { recordsPerCollection: 200 },
+    readOnly: true,
+    asOf: new Date().toISOString()
+  }, 200);
+}
+
 async function adminTradeMonitor(env, claims) {
   const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
   const email = String(claims.email || "").toLowerCase();
@@ -1503,6 +1596,13 @@ export default {
 
       if (url.pathname === "/v1/admin/reset-wallets" && request.method === "POST") {
         const result = await adminResetWallets(env, claims, await request.json());
+        const headers = new Headers(result.headers);
+        for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+        return new Response(result.body, { status: result.status, headers });
+      }
+
+      if (url.pathname === "/v1/admin/account-history" && request.method === "GET") {
+        const result = await adminAccountHistory(env, claims, url.searchParams.get("uid") || "");
         const headers = new Headers(result.headers);
         for (const [k, v] of Object.entries(cors)) headers.set(k, v);
         return new Response(result.body, { status: result.status, headers });
