@@ -508,6 +508,13 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Wallet ledger entries are written by the trusted server Worker.
+    // Only verified administrators may inspect a user's immutable ledger.
+    match /walletLedger/{ledgerId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
     match /adminActivityLogs/{logId} {
       allow create: if signedIn()
         && request.resource.data.uid == request.auth.uid
