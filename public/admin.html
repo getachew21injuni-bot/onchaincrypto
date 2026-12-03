@@ -921,7 +921,7 @@ window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,set
  const token=await user.getIdToken(true);
  let response;
  try{
-  response=await fetch("https://onchainspro-wallet-api-v2.getachew21.inj-uni.workers.dev/v1/admin/adjust-wallet",{method:"POST",mode:"cors",cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  response=await fetch("https://onchainspro-wallet-api-v2.getachew21-inj-uni.workers.dev/v1/admin/adjust-wallet",{method:"POST",mode:"cors",cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
  }catch(networkError){
   console.error("Secure wallet adjustment could not reach the wallet API:",networkError);
   throw new Error("The secure wallet API could not be reached. No wallet balance was changed.");
