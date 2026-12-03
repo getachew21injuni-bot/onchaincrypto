@@ -6854,13 +6854,15 @@ function makeButton(label,detail,status,active,onClick){
  const sub=document.createElement("div");sub.className="muted tiny";sub.textContent=(detail||"")+(status?" · "+status.replace("_"," "):"");button.appendChild(sub);
  button.addEventListener("click",onClick);return button;
 }
-function renderMessages(host,snapshot,adminView){
+function renderMessages(host,snapshot,adminView,ticket){
  if(!host)return;host.replaceChildren();
  const rows=snapshot.docs.map(item=>({id:item.id,...(item.data()||{})})).sort((a,b)=>timeValue(a.createdAt)-timeValue(b.createdAt));
  if(!rows.length){const empty=document.createElement("p");empty.className="muted tiny";empty.textContent="No messages in this conversation yet.";host.appendChild(empty);return;}
  rows.forEach(row=>{
   const card=document.createElement("div");card.style.cssText="padding:10px 12px;margin:8px 0;border-radius:10px;background:"+(row.senderRole==="admin"?"#123b36":"#142943")+";border:1px solid var(--line);";
   const head=document.createElement("div");head.className="muted tiny";head.textContent=(row.senderRole==="admin"?"Onchain Support":(row.senderName||"Customer"))+" · "+dateLabel(row.createdAt);card.appendChild(head);
+  if(row.senderRole==="admin"){const directAdminMessage=ticket?.source==="admin-direct";const avatar=document.createElement(directAdminMessage?"img":"span");if(directAdminMessage){avatar.src="/icons/onchainspro-profile.svg";avatar.alt="OnChainSpro Support logo";avatar.style.cssText="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:7px";}else{avatar.textContent="🤖";avatar.setAttribute("aria-label","Support bot");avatar.style.cssText="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#263f56;margin-right:7px";}card.insertBefore(avatar,head);}
+
   const body=document.createElement("div");body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px";body.textContent=row.text||"";card.appendChild(body);host.appendChild(card);
  });
  host.scrollTop=host.scrollHeight;
@@ -6869,7 +6871,7 @@ function watchMessages(ticket,host,adminView){
  const key=adminView?"admin":"customer";
  if(key==="admin"){if(adminMessagesUnsub)adminMessagesUnsub();}else{if(customerMessagesUnsub)customerMessagesUnsub();}
  if(!ticket||!host)return;
- const unsub=onSnapshot(collection(db,"supportTickets",ticket.id,"messages"),snapshot=>renderMessages(host,snapshot,adminView),error=>{
+ const unsub=onSnapshot(collection(db,"supportTickets",ticket.id,"messages"),snapshot=>renderMessages(host,snapshot,adminView,ticket),error=>{
   host.textContent="Could not load this conversation. "+(error.code||"Check your connection.");
  });
  if(key==="admin")adminMessagesUnsub=unsub;else customerMessagesUnsub=unsub;
