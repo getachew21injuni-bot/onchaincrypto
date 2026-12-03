@@ -1343,6 +1343,63 @@ async function adminResetWallets(env, claims, body) {
   return json({ ok: true, resetCount: uids.length, uids, batchId, audit: "walletLedger" });
 }
 
+
+async function adminAccountHistory(env, claims, uid) {
+  const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+  const email = String(claims.email || "").toLowerCase();
+  if (!(claims.admin === true || (claims.email_verified === true && email && admins.includes(email)))) return json({ error: "Administrator access is required." }, 403);
+  if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(uid)) return json({ error: "A valid target user ID is required." }, 400);
+  const access = await serviceToken(env);
+  const [profileRecord, walletRecord] = await Promise.all([
+    readFirestoreDocument(access, "users", uid), readFirestoreDocument(access, "userTradeState", uid)
+  ]);
+  if (!profileRecord && !walletRecord) return json({ error: "The selected user account was not found." }, 404);
+  const profile = profileRecord?.data || {}, wallet = walletRecord?.data || {};
+  async function queryBy(collectionId, fieldPath, value, limitCount = 150) {
+    const response = await fetch(ROOT + ":runQuery", {
+      method: "POST", headers: { authorization: "Bearer " + access, "content-type": "application/json" },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId }], where: { fieldFilter: { field: { fieldPath }, op: "EQUAL", value: toFirestore(value) } }, limit: limitCount } })
+    });
+    if (!response.ok) throw new Error("Account history read failed: " + collectionId);
+    const rows = await response.json();
+    return (Array.isArray(rows) ? rows : []).filter(x => x.document).map(x => ({ id: x.document.name.split("/").pop(), ...(fieldsFromFirestore(x.document.fields) || {}) }));
+  }
+  const jobs = [
+    ["walletLedger","uid",uid,"Server wallet ledger"],["demoTransactions","uid",uid,"Profile USDT ledger"],
+    ["demoAssetTransactions","uid",uid,"Profile asset ledger"],["tradeLedger","uid",uid,"Completed trade ledger"],
+    ["activeTrades","uid",uid,"Trade activity"],["depositRequests","uid",uid,"Deposit request queue"],
+    ["withdrawalRequests","uid",uid,"Withdrawal request queue"],["userActivityEvents","uid",uid,"User activity event"],
+    ["internalTransfers","senderUid",uid,"Internal transfer sent"],["internalTransfers","recipientUid",uid,"Internal transfer received"]
+  ];
+  const results = await Promise.all(jobs.map(async ([collectionId, field, value, label]) => {
+    try { return (await queryBy(collectionId,field,value)).map(row => ({
+      ...row, sourceLabel:label,
+      type:collectionId==="internalTransfers"?(field==="senderUid"?"transfer_sent":"transfer_received"):(row.type||row.kind||collectionId),
+      time:row.createdAt||row.completedAt||row.startedAt||row.time||null
+    })); } catch { return []; }
+  }));
+  const walletHistory=(Array.isArray(wallet.history)?wallet.history:[]).map((item,index)=>({
+    ...item,id:item.id||"wallet-history-"+index,uid,
+    sourceLabel:item.kind==="conversion"||item.type==="convert"?"Trading wallet conversion":
+      (item.kind==="buy-hold"||item.source==="onchain-portfolio"?"Buy & Hold history":"Trading wallet history"),
+    time:item.time||item.createdAt||null
+  }));
+  const combined=[...results.flat(),...walletHistory],seen=new Set();
+  const history=combined.filter(item=>{
+    if(item.uid&&item.uid!==uid)return false;
+    const key=(item.sourceLabel||"")+"|"+(item.id||"")+"|"+(item.requestId||item.tradeId||item.transferRequestId||"");
+    if(seen.has(key))return false;seen.add(key);return true;
+  }).sort((a,b)=>Date.parse(b.time||0)-Date.parse(a.time||0)).slice(0,1000);
+  return json({ok:true,uid,profile:{
+    displayName:profile.displayName||"",firstName:profile.firstName||"",lastName:profile.lastName||"",email:profile.email||"",
+    demoBalanceUSDT:Number.isFinite(Number(profile.demoBalanceUSDT))?Number(profile.demoBalanceUSDT):null,
+    demoAssetBalances:profile.demoAssetBalances&&typeof profile.demoAssetBalances==="object"?profile.demoAssetBalances:{}
+  },canonicalWallet:{
+    balance:Number.isFinite(Number(wallet.balance))?Number(wallet.balance):null,
+    holdings:wallet.holdings&&typeof wallet.holdings==="object"?wallet.holdings:{},updatedAt:wallet.updatedAt||null
+  },history,asOf:new Date().toISOString()},200);
+}
+
 async function adminTradeMonitor(env, claims) {
   const admins = String(env.ADMIN_EMAILS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
   const email = String(claims.email || "").toLowerCase();
@@ -1503,6 +1560,13 @@ export default {
 
       if (url.pathname === "/v1/admin/reset-wallets" && request.method === "POST") {
         const result = await adminResetWallets(env, claims, await request.json());
+        const headers = new Headers(result.headers);
+        for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+        return new Response(result.body, { status: result.status, headers });
+      }
+
+      if (url.pathname === "/v1/admin/account-history" && request.method === "GET") {
+        const result = await adminAccountHistory(env, claims, url.searchParams.get("uid") || "");
         const headers = new Headers(result.headers);
         for (const [k, v] of Object.entries(cors)) headers.set(k, v);
         return new Response(result.body, { status: result.status, headers });
