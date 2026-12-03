@@ -485,13 +485,22 @@ async function renderDemoFinance(view){
  try{
   const {collection,getDocs,query,limit,doc,setDoc,writeBatch,serverTimestamp,runTransaction}=window.__ocAdminFirebase;
   const db=window.__ocAdminFirebase.db;
-  const [us,usdtSnap,assetSnap]=await Promise.all([
+  const [us,usdtSnap,assetSnap,walletLedgerSnap]=await Promise.all([
    getDocs(query(collection(db,'users'),limit(200))),
    getDocs(query(collection(db,'demoTransactions'),limit(200))),
-   getDocs(query(collection(db,'demoAssetTransactions'),limit(300)))
+   getDocs(query(collection(db,'demoAssetTransactions'),limit(300))),
+   getDocs(query(collection(db,'walletLedger'),limit(300)))
   ]);
   const users=us.docs.map(d=>({id:d.id,...d.data()}));
-  const allTx=[...usdtSnap.docs.map(d=>({id:d.id,...d.data(),asset:'USDT',amount:d.data().amountUSDT,balanceAfter:d.data().balanceAfterUSDT})),...assetSnap.docs.map(d=>({id:d.id,...d.data()}))];
+  const serverWalletTx=walletLedgerSnap.docs.map(d=>{
+   const x=d.data(),amount=Number(x.amount||0);
+   return {id:d.id,...x,asset:x.asset||'USDT',amount,balanceAfter:x.balanceAfter,note:x.reason||x.note||'Server wallet ledger',createdAtText:x.createdAt?.toDate?.().toLocaleString?.()||'Server ledger',type:x.type==='admin_adjustment'?(amount>=0?'deposit':'withdrawal'):x.type};
+  });
+  const allTx=[
+   ...usdtSnap.docs.map(d=>({id:d.id,...d.data(),asset:'USDT',amount:d.data().amountUSDT,balanceAfter:d.data().balanceAfterUSDT})).filter(t=>t.source!=='admin-server-deposit'),
+   ...assetSnap.docs.map(d=>({id:d.id,...d.data()})).filter(t=>t.source!=='admin-server-deposit'),
+   ...serverWalletTx
+  ];
   const txs=allTx.filter(t=>!t.adminHiddenFromHistory&&(view==='Deposits'?t.type==='deposit':t.type==='withdrawal')).sort((a,b)=>String(b.createdAtText||'').localeCompare(String(a.createdAtText||''))).slice(0,100);
   if(!users.length){body.innerHTML='<div class="notice">No registered user profiles were found. A user must register before an account adjustment can be assigned.</div>';return;}
   const opts=users.map(u=>'<option value="'+esc(u.id)+'">'+esc((u.displayName||[u.firstName,u.lastName].filter(Boolean).join(' ')||u.email||u.id)+' — '+(u.email||u.id))+'</option>').join('');
