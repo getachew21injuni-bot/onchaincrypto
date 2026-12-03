@@ -5776,6 +5776,11 @@ function withdrawalStatusMarkup(data){
  return '<button type="button" class="secondary" data-oc-withdraw-estimate aria-expanded="false" style="width:100%;text-align:left">Withdrawal status: Pending</button><div data-oc-withdraw-estimate-details hidden class="muted tiny" style="padding:10px 2px 2px;line-height:1.6"><strong>Amount:</strong> '+esc(amount)+' '+esc(coin)+'<br><strong>Network:</strong> '+esc(network)+'<br><strong>Destination address:</strong> <span style="overflow-wrap:anywhere">'+esc(address)+'</span><br><strong>Estimated processing time:</strong> Usually within 30 minutes · Maximum 24 hours.<br>Actual arrival may vary depending on network conditions and confirmations.</div>';
 }
 function watch(u){
+ stops.push(onSnapshot(query(collection(db,"depositRequests"),where("uid","==",u.uid)),s=>{
+  window.ocWalletDepositRequests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>requestTime(b.createdAt)-requestTime(a.createdAt));
+  renderWalletRequestHistory();
+  const depositHost=document.getElementById("myDepositRequests");if(depositHost)depositHost.innerHTML=window.ocWalletDepositRequests.length?window.ocWalletDepositRequests.map(depositRequestMarkup).join(""):"No deposit requests yet.";
+ },e=>console.warn("Could not refresh deposit request history:",e.code)));
  stops.push(onSnapshot(query(collection(db,"withdrawRequests"),where("uid","==",u.uid)),s=>{
   const rows=s.docs.slice().sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0));
   window.ocWalletWithdrawals=rows.map(d=>({...d.data(),id:d.id}));
