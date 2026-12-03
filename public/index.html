@@ -1913,11 +1913,15 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
 })();
 </script>
 
+    <section class="panel" id="ocWalletRequestHistoryPanel" style="margin-top:18px">
+      <div class="section-head"><div><h2>Deposit &amp; withdrawal request history</h2><p class="muted tiny">All submitted requests, including pending, approved, rejected, cancelled and expired. Request records are not wallet transactions.</p></div><span class="tag">REQUEST HISTORY</span></div>
+      <div id="ocWalletRequestHistoryRows" style="padding:0 18px 14px"><div class="empty">Your requests will appear here.</div></div>
+    </section>
     <section class="panel" id="ocWalletActivityPanel" style="margin-top:18px">
-      <div class="section-head"><div><h2>Wallet activity</h2><p class="muted tiny">Review withdrawals and conversions in one place.</p></div><span class="tag">ACTIVITY</span></div>
+      <div class="section-head"><div><h2>Wallet activity</h2><p class="muted tiny">Recorded wallet-side activity only. Request decisions are listed separately.</p></div><span class="tag">ACTIVITY</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 12px">
         <button type="button" class="secondary" data-wallet-activity-filter="all" aria-pressed="true">All activity</button>
-        <button type="button" class="secondary" data-wallet-activity-filter="withdraw" aria-pressed="false">Withdrawals</button>
+        
         <button type="button" class="secondary" data-wallet-activity-filter="convert" aria-pressed="false">Conversions</button>
       </div>
       <div id="ocWalletActivityRows" style="padding:0 18px 14px"><div class="empty">Your wallet activity will appear here.</div></div>
@@ -1940,7 +1944,7 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
       window.ocWalletWithdrawals=[];
       window.ocRenderWalletActivity=function(){
        const host=document.getElementById("ocWalletActivityRows");if(!host)return;
-       const withdrawals=(window.ocWalletWithdrawals||[]).map(x=>({kind:"withdraw",time:x.createdAt?.toDate?.()?.toISOString?.()||x.createdAtText||"",data:x}));
+       const withdrawals=[];
        let conversions=[];try{conversions=JSON.parse(localStorage.getItem("oc_convert_history")||"[]")}catch(_){}
        const items=[
         ...withdrawals.map(x=>({kind:"withdraw",time:x.time,data:x.data})),
@@ -3065,10 +3069,27 @@ async function loadMyDepositRequests(user=window.ocFirebaseAuth?.currentUser){
  if(!firestore){host.textContent="Deposit history is still connecting. Refresh and try again.";return}
  host.textContent="Loading…";
  try{
-  const snap=await firestore.getDocs(firestore.query(firestore.collection(firestore.db,"depositRequests"),firestore.where("uid","==",user.uid),firestore.limit(30)));
-  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-  host.innerHTML=rows.length?rows.map(r=>{const date=r.createdAt?.toDate?.().toLocaleString?.()||"—";const status=String(r.status||"pending").toLowerCase();const color=status==="approved"?"#16d9a0":status==="rejected"?"#ff5573":"#f0b90b";return '<div class="list-row" style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span><strong>'+safe(r.asset||"")+' · '+safe(r.amount||"")+'</strong><small class="muted" style="display:block">'+safe(r.network||"")+' · '+safe(date)+'</small><small class="muted" style="display:block;overflow-wrap:anywhere">TX: '+safe(r.transactionHash||"")+'</small></span><strong style="color:'+color+'">'+safe(status.toUpperCase())+'</strong></div>'}).join(""):'No deposit requests yet.';
- }catch(error){host.textContent="Could not load deposit history ("+(error.code||error.message||"error")+")."}
+  const snap=await firestore.getDocs(firestore.query(firestore.collection(firestore.db,"depositRequests"),firestore.where("uid","==",user.uid),firestore.limit(100)));
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>requestTime(b.createdAt)-requestTime(a.createdAt));
+  window.ocWalletDepositRequests=rows;
+  renderWalletRequestHistory();
+  host.innerHTML=rows.length?rows.map(r=>depositRequestMarkup(r)).join(""):'No deposit requests yet.';
+ }catch(error){host.textContent="Could not load deposit history ("+(error.code||error.message||"error")+")";}
+}
+function requestTime(value){return value?.toDate?.()?.getTime?.()||value?.seconds*1000||(value?Date.parse(value):0)||0;}
+function depositRequestMarkup(r){
+ const date=r.createdAt?.toDate?.().toLocaleString?.()||"—",status=String(r.status||"pending").toLowerCase(),color=["approved","completed","confirmed"].includes(status)?"#16d9a0":["rejected","cancelled","canceled","expired"].includes(status)?"#ff5573":"#f0b90b",review=r.reviewNote||r.adminNote||r.rejectionReason||"";
+ return '<div class="list-row" style="display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)"><span><strong>'+safe(r.asset||"")+' · '+safe(r.amount||"")+'</strong><small class="muted" style="display:block">'+safe(r.network||"")+' · '+safe(date)+'</small><small class="muted" style="display:block;overflow-wrap:anywhere">TX: '+safe(r.transactionHash||"Not provided")+'</small>'+(review?'<small class="muted" style="display:block">Review: '+safe(review)+'</small>':'')+'</span><strong style="color:'+color+'">'+safe(status.toUpperCase())+'</strong></div>';
+}
+function renderWalletRequestHistory(){
+ const host=document.getElementById("ocWalletRequestHistoryRows");if(!host)return;
+ const deposits=(window.ocWalletDepositRequests||[]).map(x=>({kind:"Deposit",data:x,time:requestTime(x.createdAt)}));
+ const withdrawals=(window.ocWalletWithdrawals||[]).map(x=>({kind:"Withdrawal",data:x,time:requestTime(x.createdAt)}));
+ const rows=[...deposits,...withdrawals].sort((a,b)=>b.time-a.time);
+ host.innerHTML=rows.length?rows.map(({kind,data:r})=>{
+  const status=String(r.status||"pending").toLowerCase(),color=["approved","completed","confirmed"].includes(status)?"#16d9a0":["rejected","cancelled","canceled","expired"].includes(status)?"#ff5573":"#f0b90b",date=r.createdAt?.toDate?.().toLocaleString?.()||"—",asset=String(r.asset||"").toUpperCase(),review=r.reviewNote||r.adminNote||r.rejectionReason||"";
+  return '<div class="list-row" style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span><strong>'+kind+' · '+safe(asset)+' '+safe(r.amount||"")+'</strong><small class="muted" style="display:block">'+safe(r.network||"")+' · '+safe(date)+'</small><small class="muted" style="display:block;overflow-wrap:anywhere">'+(kind==="Deposit"?"TX: "+safe(r.transactionHash||"Not provided"):"To: "+safe(r.destinationAddress||"Not provided"))+'</small>'+(review?'<small class="muted" style="display:block">Review: '+safe(review)+'</small>':'')+'</span><strong style="color:'+color+'">'+safe(status.toUpperCase())+'</strong></div>';
+ }).join(""):'<div class="empty">No deposit or withdrawal requests yet.</div>';
 }
 async function submitOnchainDeposit(){
  const button=$("depositSubmit"),message=$("depositSubmitMessage"),user=window.ocFirebaseAuth?.currentUser,firestore=window.ocDepositFirestore,network=$("depositNetwork")?.value||"",asset=selectedDepositCoin;
@@ -5758,6 +5779,7 @@ function watch(u){
  stops.push(onSnapshot(query(collection(db,"withdrawRequests"),where("uid","==",u.uid)),s=>{
   const rows=s.docs.slice().sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0));
   window.ocWalletWithdrawals=rows.map(d=>({...d.data(),id:d.id}));
+  renderWalletRequestHistory();
   window.ocRenderWalletActivity?.();
  },e=>console.warn("Could not refresh withdrawal history:",e.code)));
  if(admin){stops.push(onSnapshot(collection(db,"depositRequests"),s=>adminRows("ocAdminDeposits",s.docs,"deposit"),e=>{$("ocAdminDeposits").textContent="Could not load deposit requests ("+e.code+")."}));stops.push(onSnapshot(collection(db,"withdrawRequests"),s=>adminRows("ocAdminWithdrawals",s.docs,"withdraw"),e=>{$("ocAdminWithdrawals").textContent="Could not load withdrawal requests ("+e.code+")."}));}
