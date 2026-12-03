@@ -1988,7 +1988,7 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
       <label for="depositReceiptFile">Payment screenshot</label><input id="depositReceiptFile" class="field" type="file" accept="image/jpeg,image/png,image/webp">
       <button id="depositSubmit" class="primary full" type="button" disabled>Submit deposit</button>
       <p id="depositSubmitMessage" class="muted tiny" role="status" aria-live="polite">Only submit after sending funds to the address above.</p>
-      <section class="panel" style="margin-top:16px"><div class="section-head"><h3>My deposit requests</h3><button id="refreshMyDeposits" class="secondary" type="button">Refresh</button></div><div id="myDepositRequests" class="muted tiny">Your deposit requests will appear here.</div></section>
+      <section class="panel" style="margin-top:16px"><div class="section-head"><h3>Pending deposit requests</h3><button id="refreshMyDeposits" class="secondary" type="button">Refresh</button></div><div id="myDepositRequests" class="muted tiny">Your deposit requests will appear here.</div></section>
     </section>
   </section>
   <section id="page-withdraw" class="hidden">
@@ -3073,7 +3073,8 @@ async function loadMyDepositRequests(user=window.ocFirebaseAuth?.currentUser){
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>requestTime(b.createdAt)-requestTime(a.createdAt));
   window.ocWalletDepositRequests=rows;
   renderWalletRequestHistory();
-  host.innerHTML=rows.length?rows.map(r=>depositRequestMarkup(r)).join(""):'No deposit requests yet.';
+  const pendingRows=rows.filter(r=>String(r.status||"pending").toLowerCase()==="pending");
+  host.innerHTML=pendingRows.length?pendingRows.map(r=>depositRequestMarkup(r)).join(""):'No pending deposit requests. Reviewed requests are available in Wallet → Request History.';
  }catch(error){host.textContent="Could not load deposit history ("+(error.code||error.message||"error")+")";}
 }
 function requestTime(value){return value?.toDate?.()?.getTime?.()||value?.seconds*1000||(value?Date.parse(value):0)||0;}
@@ -5779,7 +5780,7 @@ function watch(u){
  stops.push(onSnapshot(query(collection(db,"depositRequests"),where("uid","==",u.uid)),s=>{
   window.ocWalletDepositRequests=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>requestTime(b.createdAt)-requestTime(a.createdAt));
   renderWalletRequestHistory();
-  const depositHost=document.getElementById("myDepositRequests");if(depositHost)depositHost.innerHTML=window.ocWalletDepositRequests.length?window.ocWalletDepositRequests.map(depositRequestMarkup).join(""):"No deposit requests yet.";
+  const depositHost=document.getElementById("myDepositRequests");if(depositHost){const pendingRows=window.ocWalletDepositRequests.filter(r=>String(r.status||"pending").toLowerCase()==="pending");depositHost.innerHTML=pendingRows.length?pendingRows.map(depositRequestMarkup).join(""):"No pending deposit requests. Reviewed requests are available in Wallet → Request History."; }
  },e=>console.warn("Could not refresh deposit request history:",e.code)));
  stops.push(onSnapshot(query(collection(db,"withdrawRequests"),where("uid","==",u.uid)),s=>{
   const rows=s.docs.slice().sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0));
