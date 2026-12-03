@@ -1182,7 +1182,7 @@ async function adminReviewDeposit(env, claims, body) {
    if (!profile) return json({ error: "Customer account was not found." }, 404);
 
    const hashBytes = new Uint8Array(await crypto.subtle.digest(
-      "SHA-256", new TextEncoder().encode(network.toLowerCase() + "|" + txHash.toLowerCase())
+      "SHA-256", new TextEncoder().encode(asset + "|" + network.toLowerCase() + "|" + txHash.toLowerCase())
    ));
    const hashKey = Array.from(hashBytes, value => value.toString(16).padStart(2, "0")).join("");
    const walletLedgerId = "deposit_" + hashKey;
@@ -1218,11 +1218,6 @@ async function adminReviewDeposit(env, claims, body) {
       },
       updateMask: { fieldPaths: ["uid", "balance", "holdings", "history", "updatedAt"] },
       currentDocument: wallet?.updateTime ? { updateTime: wallet.updateTime } : { exists: false }
-   };
-   const profileWrite = {
-      update: { name: `${ROOT}/users/${encodeURIComponent(uid)}`, fields: profileFields },
-      updateMask: { fieldPaths: Object.keys(profileFields) },
-      currentDocument: { updateTime: profile.updateTime }
    };
    const ledgerFields = {
       uid: toFirestore(uid), type: toFirestore("deposit"), asset: toFirestore(asset),
