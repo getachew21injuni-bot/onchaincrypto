@@ -3037,7 +3037,8 @@ async function submitOnchainDeposit(){
  try{
   if(!firestore)throw new Error("Deposit service is still connecting. Refresh and try again.");
   const receiptImage=await compressDepositReceipt(file);
-  await firestore.addDoc(firestore.collection(firestore.db,"depositRequests"),{uid:user.uid,email:String(user.email||""),asset,network,amount,depositAddress:address,transactionHash:txHash,receiptImage,receiptFileName:String(file.name||"Payment screenshot").slice(0,120),status:"pending",createdAt:firestore.serverTimestamp()});
+  const saved=await firestore.submitDepositRequest({asset,network,amount,depositAddress:address,transactionHash:txHash,receiptImage,receiptFileName:String(file.name||"Payment screenshot").slice(0,120)});
+  if(!saved?.requestId||saved.balanceCredited!==false)throw new Error("The server did not confirm that the deposit request was safely saved.");
   await window.ocLogUserActivity?.("deposit_request");
   $("depositAmount").value="";$("depositTransactionHash").value="";$("depositReceiptFile").value="";
   message.textContent="Deposit submitted. Status: Pending admin review.";
@@ -3263,10 +3264,11 @@ async function loadFirebaseModule(primary, fallback, lastResort) {
     }
   }
 }
-const [firebaseAppSdk, firebaseFirestoreSdk, firebaseAuthSdk] = await Promise.all([
+const [firebaseAppSdk, firebaseFirestoreSdk, firebaseAuthSdk, firebaseFunctionsSdk] = await Promise.all([
   loadFirebaseModule("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js", "https://esm.sh/firebase@11.10.0/app", "https://cdn.jsdelivr.net/npm/firebase@11.10.0/app/+esm"),
   loadFirebaseModule("https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js", "https://esm.sh/firebase@11.10.0/firestore", "https://cdn.jsdelivr.net/npm/firebase@11.10.0/firestore/+esm"),
-  loadFirebaseModule("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js", "https://esm.sh/firebase@11.10.0/auth", "https://cdn.jsdelivr.net/npm/firebase@11.10.0/auth/+esm")
+  loadFirebaseModule("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js", "https://esm.sh/firebase@11.10.0/auth", "https://cdn.jsdelivr.net/npm/firebase@11.10.0/auth/+esm"),
+  loadFirebaseModule("https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js", "https://esm.sh/firebase@11.10.0/functions", "https://cdn.jsdelivr.net/npm/firebase@11.10.0/functions/+esm")
 ]);
 const { initializeApp, getApps } = firebaseAppSdk;
 const { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, onSnapshot, serverTimestamp, query, where, limit } = firebaseFirestoreSdk;
@@ -3277,6 +3279,7 @@ const {
   signInWithPhoneNumber, updateProfile, reload, setPersistence,
   browserLocalPersistence, browserSessionPersistence
 } = firebaseAuthSdk;
+const { getFunctions, httpsCallable } = firebaseFunctionsSdk;
 window.ocFirebaseModuleStarted = true;
 
 const firebaseConfig = {
@@ -3335,8 +3338,13 @@ let ocAuthReadyResolved = false;
 window.ocAuthReady = new Promise(resolve => { resolveOcAuthReady = resolve; });
 
 const db = getFirestore(app);
-// Publish Firestore helpers only after db has been initialized (const is in the temporal dead zone before this line).
-window.ocDepositFirestore = { db, collection, getDocs, addDoc, query, where, limit, serverTimestamp };
+const depositFunctions = getFunctions(app, "us-central1");
+const callCreateDepositRequest = httpsCallable(depositFunctions, "createDepositRequest");
+// Publish read helpers and the server-only deposit submit action after Firebase is initialized.
+window.ocDepositFirestore = {
+  db, collection, getDocs, query, where, limit,
+  submitDepositRequest: async payload => (await callCreateDepositRequest(payload)).data
+};
 window.ocLogUserActivity = async function(eventType, extra = {}) {
   const user = auth.currentUser;
   const allowed = ["login","logout","registration","profile_update","kyc_submit","deposit_request","withdrawal_request","support_message"];
