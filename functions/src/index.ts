@@ -95,7 +95,13 @@ export const createDepositRequest = onCall(
     const auth = requireSignedIn(request);
     const asset = typeof request.data?.asset === "string" ? request.data.asset.trim().toUpperCase() : "";
     const network = typeof request.data?.network === "string" ? request.data.network.trim() : "";
-    const txHash = typeof request.data?.txHash === "string" ? request.data.txHash.trim() : "";
+    const transactionHash = typeof request.data?.transactionHash === "string"
+      ? request.data.transactionHash.trim()
+      : typeof request.data?.txHash === "string" ? request.data.txHash.trim() : "";
+    const depositAddress = typeof request.data?.depositAddress === "string" ? request.data.depositAddress.trim() : "";
+    const receiptImage = typeof request.data?.receiptImage === "string" ? request.data.receiptImage : "";
+    const receiptFileName = typeof request.data?.receiptFileName === "string"
+      ? request.data.receiptFileName.trim().slice(0, 120) : "Payment screenshot";
     const amount = request.data?.amount;
 
     if (!supportedDepositAssets.has(asset)) {
@@ -104,21 +110,27 @@ export const createDepositRequest = onCall(
     if (!depositNetworks.has(network)) {
       throw new HttpsError("invalid-argument", "Unsupported network.");
     }
-    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 100000000) {
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
       throw new HttpsError("invalid-argument", "Enter a valid positive amount.");
     }
-    if (txHash.length < 8 || txHash.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(txHash)) {
-      throw new HttpsError("invalid-argument", "Enter a valid transaction reference/hash.");
+    if (transactionHash.length < 8 || transactionHash.length > 180 || !/^[a-zA-Z0-9_-]+$/.test(transactionHash)) {
+      throw new HttpsError("invalid-argument", "Enter a valid transaction hash.");
+    }
+    if (!depositAddress || depositAddress.length > 500) {
+      throw new HttpsError("invalid-argument", "The configured receiving address is missing or invalid.");
+    }
+    if (!receiptImage.startsWith("data:image/jpeg;base64,") || receiptImage.length > 760000) {
+      throw new HttpsError("invalid-argument", "Attach a valid compressed JPEG payment screenshot.");
     }
 
-    // Prevent duplicate transaction references for the same asset/network.
+    // The server owns request creation and duplicate protection.
     const duplicate = await db.collection("depositRequests")
       .where("asset", "==", asset)
       .where("network", "==", network)
-      .where("txHash", "==", txHash)
+      .where("transactionHash", "==", transactionHash)
       .limit(1).get();
     if (!duplicate.empty) {
-      throw new HttpsError("already-exists", "This transaction reference has already been submitted.");
+      throw new HttpsError("already-exists", "This transaction hash has already been submitted.");
     }
 
     const ref = await db.collection("depositRequests").add({
@@ -127,14 +139,17 @@ export const createDepositRequest = onCall(
       asset,
       network,
       amount,
-      txHash,
-      status: "pending_review",
+      depositAddress,
+      transactionHash,
+      receiptImage,
+      receiptFileName,
+      status: "pending",
       createdAt: FieldValue.serverTimestamp(),
       reviewedAt: null,
       reviewedBy: null,
     });
 
-    return { requestId: ref.id, status: "pending_review", balanceCredited: false };
+    return { requestId: ref.id, status: "pending", balanceCredited: false };
   }
 );
 
@@ -154,7 +169,7 @@ export const listMyDepositRequests = onCall(
           asset: data.asset,
           network: data.network,
           amount: data.amount,
-          txHash: data.txHash,
+          transactionHash: data.transactionHash,
           status: data.status,
           createdAt: data.createdAt?.toDate?.().toISOString?.() ?? null,
           reviewedAt: data.reviewedAt?.toDate?.().toISOString?.() ?? null,
@@ -182,7 +197,8 @@ export const adminListDepositRequests = onCall(
           asset: data.asset,
           network: data.network,
           amount: data.amount,
-          txHash: data.txHash,
+          transactionHash: data.transactionHash,
+          depositAddress: data.depositAddress,
           status: data.status,
           createdAt: data.createdAt?.toDate?.().toISOString?.() ?? null,
         };
