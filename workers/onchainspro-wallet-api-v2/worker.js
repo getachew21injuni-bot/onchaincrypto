@@ -1381,7 +1381,7 @@ async function adminAccountHistory(env, claims, uid) {
   const [
     profileRecord, walletRecord, walletLedger, demoTransactions,
     demoAssetTransactions, sentTransfers, receivedTransfers, tradeLedger,
-    activeTrades, depositRequests, withdrawRequests, transferRequests
+    activeTrades, depositRequests, withdrawRequests, sentTransferRequests, receivedTransferRequests
   ] = await Promise.all([
     readFirestoreDocument(access, "users", uid),
     readWallet(access, uid),
@@ -1394,7 +1394,8 @@ async function adminAccountHistory(env, claims, uid) {
     listForUser("activeTrades"),
     listForUser("depositRequests"),
     listForUser("withdrawRequests"),
-    listForUser("internalTransferRequests")
+    listForUser("internalTransferRequests", "senderUid"),
+    listForUser("internalTransferRequests", "recipientUid")
   ]);
 
   if (!profileRecord) return json({ error: "Customer profile was not found." }, 404);
@@ -1428,7 +1429,8 @@ async function adminAccountHistory(env, claims, uid) {
       activeTrades,
       depositRequests,
       withdrawRequests,
-      internalTransferRequests: transferRequests
+      internalTransferRequestsSent: sentTransferRequests.map(record => ({ ...record, direction: "sent" })),
+      internalTransferRequestsReceived: receivedTransferRequests.map(record => ({ ...record, direction: "received" }))
     },
     limits: { recordsPerCollection: 200 },
     readOnly: true,
