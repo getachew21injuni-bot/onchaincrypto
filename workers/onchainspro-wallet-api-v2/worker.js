@@ -1367,8 +1367,9 @@ async function adminAccountHistory(env, claims, uid) {
   const jobs = [
     ["walletLedger","uid",uid,"Server wallet ledger"],["demoTransactions","uid",uid,"Profile USDT ledger"],
     ["demoAssetTransactions","uid",uid,"Profile asset ledger"],["tradeLedger","uid",uid,"Completed trade ledger"],
-    ["activeTrades","uid",uid,"Trade activity"],["internalTransfers","senderUid",uid,"Internal transfer sent"],
-    ["internalTransfers","recipientUid",uid,"Internal transfer received"]
+    ["activeTrades","uid",uid,"Trade activity"],["depositRequests","uid",uid,"Deposit request queue"],
+    ["withdrawalRequests","uid",uid,"Withdrawal request queue"],["userActivityEvents","uid",uid,"User activity event"],
+    ["internalTransfers","senderUid",uid,"Internal transfer sent"],["internalTransfers","recipientUid",uid,"Internal transfer received"]
   ];
   const results = await Promise.all(jobs.map(async ([collectionId, field, value, label]) => {
     try { return (await queryBy(collectionId,field,value)).map(row => ({
