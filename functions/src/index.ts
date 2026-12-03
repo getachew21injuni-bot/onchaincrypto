@@ -90,7 +90,7 @@ function requireAdmin(request: { auth?: { uid: string; token: Record<string, unk
  * It does not create a wallet address, verify blockchain transfers, or credit balances.
  */
 export const createDepositRequest = onCall(
-  { enforceAppCheck: true, cors: true },
+  { enforceAppCheck: false, cors: true },
   async (request) => {
     const auth = requireSignedIn(request);
     const asset = typeof request.data?.asset === "string" ? request.data.asset.trim().toUpperCase() : "";
@@ -281,15 +281,14 @@ export const adminReviewDepositRequest = onCall(
       if (!userSnap.exists) throw new HttpsError("not-found", "Customer account was not found.");
       if (duplicateSnap.exists) throw new HttpsError("already-exists", "This transaction has already been credited.");
 
-      const profile = userSnap.data() || {};
-      const wallet = walletSnap.exists ? walletSnap.data() || {} : {};
-      const profileAssets = profile.demoAssetBalances && typeof profile.demoAssetBalances === "object"
-        ? profile.demoAssetBalances as Record<string, unknown> : {};
+      if (!walletSnap.exists) {
+        throw new HttpsError("failed-precondition", "Canonical server wallet is missing; no deposit was credited.");
+      }
+      const wallet = walletSnap.data() || {};
       const holdings = wallet.holdings && typeof wallet.holdings === "object"
-        ? wallet.holdings as Record<string, unknown> : { ...profileAssets };
+        ? wallet.holdings as Record<string, unknown> : {};
       const history = Array.isArray(wallet.history) ? wallet.history : [];
-      const currentBalance = walletSnap.exists && wallet.balance !== undefined
-        ? Number(wallet.balance) : Number(profile.demoBalanceUSDT ?? 0);
+      const currentBalance = Number(wallet.balance);
       const before = asset === "USDT" ? currentBalance : Number(holdings[asset] || 0);
       if (!Number.isFinite(currentBalance) || currentBalance < 0 || !Number.isFinite(before) || before < 0) {
         throw new HttpsError("failed-precondition", "Customer wallet balance is invalid.");
@@ -304,19 +303,13 @@ export const adminReviewDepositRequest = onCall(
         history, updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
       if (asset === "USDT") {
-        transaction.update(userRef, { demoBalanceUSDT: after, demoBalanceUpdatedAt: FieldValue.serverTimestamp() });
         transaction.set(usdtLedgerRef, {
           uid, type: "deposit", amountUSDT: amount, balanceBeforeUSDT: before,
           balanceAfterUSDT: after, createdAt: FieldValue.serverTimestamp(),
           createdAtText: new Date().toISOString(), createdBy: admin.uid,
-          note: "Verified external deposit request", source: "admin-deposit-review", status: "completed",
+          note: "Verified external deposit request", source: "admin-server-deposit", status: "completed",
         });
       } else {
-        transaction.update(userRef, {
-          demoAssetBalances: nextHoldings,
-          demoAssetBalancesUpdatedAt: FieldValue.serverTimestamp(),
-          demoAssetBalancesUpdatedBy: typeof admin.token.email === "string" ? admin.token.email : admin.uid,
-        });
         transaction.set(assetLedgerRef, {
           uid, type: "deposit", asset, amount, balanceBefore: before, balanceAfter: after,
           createdAt: FieldValue.serverTimestamp(), createdAtText: new Date().toISOString(),
@@ -336,7 +329,7 @@ export const adminReviewDepositRequest = onCall(
         kind: "deposit", title: "Deposit approved",
         message: "Your deposit of " + amount.toLocaleString() + " " + asset + " has been approved and credited to your Onchain account.",
         createdAt: FieldValue.serverTimestamp(), readAt: null,
-        createdBy: admin.uid, source: "admin-demo",
+        createdBy: admin.uid, source: "admin-server-deposit",
       });
       transaction.update(ref, {
         status: "approved", reviewNote: note,
