@@ -1135,55 +1135,22 @@ window.__ocAdminQueueUnsubs=window.__ocAdminQueueUnsubs||[];
 window.adminShowUserWalletDetails=async function(uid){
  const body=byId('detailBody');
  if(!uid){body.textContent='Missing user UID.';return;}
- body.innerHTML='<div class="content-panel"><p class="muted">Loading wallet and account history from Firestore…</p></div>';
- const fmt=v=>{const n=Number(v);return Number.isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:8}):'—';};
- const millis=v=>{try{if(v&&typeof v.toDate==='function')return v.toDate().getTime();if(v&&typeof v.seconds==='number')return v.seconds*1000;if(v){const d=new Date(v);return Number.isNaN(d.getTime())?0:d.getTime();}}catch{}return 0;};
- const when=v=>millis(v)?new Date(millis(v)).toLocaleString():'—';
- const entries=s=>s.docs.map(d=>({id:d.id,...d.data()}));
- const tableRows=(items,rowValues,empty)=>items.length?items.map(x=>'<tr>'+rowValues(x).map(v=>'<td>'+safeText(v)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="5">'+safeText(empty)+'</td></tr>';
+ // The complete read-only account-history implementation is loaded from its own module.
+ if(typeof window.__ocLoadCompleteAccountHistory==='function'){
+  return window.__ocLoadCompleteAccountHistory(uid);
+ }
+ body.innerHTML='<div class="content-panel"><p class="muted">Loading complete account history…</p></div>';
  try{
-  const [profileSnap,walletSnap,ledgerSnap,depositSnap,withdrawSnap,activitySnap,loginSnap,transferOutSnap,transferInSnap]=await Promise.all([
-   getDoc(doc(db,'users',uid)),getDoc(doc(db,'userTradeState',uid)),
-   getDocs(query(collection(db,'walletLedger'),where('uid','==',uid),limit(100))),
-   getDocs(query(collection(db,'depositRequests'),where('uid','==',uid),limit(100))),
-   getDocs(query(collection(db,'withdrawRequests'),where('uid','==',uid),limit(100))),
-   getDocs(query(collection(db,'userActivityEvents'),where('uid','==',uid),limit(100))),
-   getDocs(query(collection(db,'adminActivityLogs'),where('uid','==',uid),limit(100))),
-   getDocs(query(collection(db,'internalTransfers'),where('senderUid','==',uid),limit(50))),
-   getDocs(query(collection(db,'internalTransfers'),where('recipientUid','==',uid),limit(50)))
-  ]);
-  const profile=profileSnap.exists()?profileSnap.data():{},wallet=walletSnap.exists()?walletSnap.data():null;
-  const ledger=entries(ledgerSnap).sort((a,b)=>millis(b.createdAt)-millis(a.createdAt));
-  const deposits=entries(depositSnap).sort((a,b)=>millis(b.createdAt)-millis(a.createdAt));
-  const withdrawals=entries(withdrawSnap).sort((a,b)=>millis(b.createdAt)-millis(a.createdAt));
-  const activity=entries(activitySnap).sort((a,b)=>millis(b.createdAt)-millis(a.createdAt));
-  const logins=entries(loginSnap).sort((a,b)=>millis(b.createdAt)-millis(a.createdAt));
-  const transfers=[...entries(transferOutSnap).map(x=>({...x,direction:'Sent'})),...entries(transferInSnap).map(x=>({...x,direction:'Received'}))].sort((a,b)=>millis(b.createdAt)-millis(a.createdAt));
-  const holdings=wallet?.holdings&&typeof wallet.holdings==='object'?Object.entries(wallet.holdings):[];
-  const tradeHistory=Array.isArray(wallet?.history)?wallet.history.slice(-50).reverse():[];
-  const historyRows=items=>tableRows(items,(x)=>[
-    when(x.createdAt),x.type||x.asset||'Ledger',x.reason||x.network||x.transactionHash||x.destinationAddress||x.requestId||'—',
-    fmt(x.amount??x.amountUSDT??x.balanceAfter??x.balanceAfterUSDT??x.balanceBefore),x.status||'Recorded'
-  ],'No records found in this server collection.');
-  const activityRows=items=>tableRows(items,x=>[
-    when(x.createdAt),String(x.type||x.eventType||'activity').replace(/_/g,' '),x.title||'—',x.details||'—',x.status||'Recorded'
-  ],'No account activity events recorded for this user.');
-  const loginRows=items=>tableRows(items,x=>[
-    when(x.createdAt),String(x.eventType||'account event').replace(/_/g,' '),x.device||'—',x.browser||'—',x.timezone||'—'
-  ],'No sign-in or account audit events recorded.');
-  const transferRows=items=>tableRows(items,x=>[
-    when(x.createdAt),x.direction,x.asset||'USDT',fmt(x.amount),x.status||'Completed',x.direction==='Sent'?(x.recipientName||x.recipientUid||'—'):(x.senderName||x.senderUid||'—')
-  ],'No internal transfers found.');
-  const tradeRows=tableRows(tradeHistory,x=>[
-    when(x.createdAt||x.time||x.updatedAt),x.side||x.type||'Trade',x.symbol||x.asset||'—',fmt(x.amount??x.amountUSDT??x.qty),x.status||'Recorded'
-  ],'No trade history is stored in the wallet snapshot.');
-  body.innerHTML='<div style="display:grid;gap:14px"><div class="content-panel"><button type="button" class="icon-btn" id="ocWalletDetailsBack">← Back to users</button><h3 style="margin-top:12px">User wallet & account history</h3><p class="muted">'+safeText(profile.displayName||[profile.firstName,profile.lastName].filter(Boolean).join(' ')||'User')+' · '+safeText(profile.email||'')+'</p><p class="muted" style="overflow-wrap:anywhere">Firebase UID: '+safeText(uid)+'</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"><div class="content-panel"><small class="muted">Server USDT balance</small><h2>'+(wallet?fmt(wallet.balance)+' USDT':'Wallet record not found')+'</h2></div><div class="content-panel"><small class="muted">Asset holdings</small><h2>'+holdings.length+'</h2></div><div class="content-panel"><small class="muted">Wallet ledger</small><h2>'+ledger.length+'</h2></div><div class="content-panel"><small class="muted">User activity</small><h2>'+activity.length+'</h2></div><div class="content-panel"><small class="muted">Login / audit events</small><h2>'+logins.length+'</h2></div></div><p class="muted tiny">Read-only account review. Balance and holdings come from userTradeState/{uid}; events and requests come from Firestore. No wallet balance or request status is changed.</p></div><div class="content-panel"><h3>Asset holdings</h3><div class="table-wrap"><table><thead><tr><th>Asset</th><th>Quantity</th></tr></thead><tbody>'+(holdings.length?holdings.map(([asset,qty])=>'<tr><td>'+safeText(asset)+'</td><td>'+safeText(fmt(qty))+'</td></tr>').join(''):'<tr><td colspan="2">No holdings found.</td></tr>')+'</tbody></table></div></div><div class="content-panel"><h3>Wallet ledger · latest 100</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Type / asset</th><th>Details</th><th>Amount / balance</th><th>Status</th></tr></thead><tbody>'+historyRows(ledger)+'</tbody></table></div></div><div class="content-panel"><h3>Account activity · latest 100</h3><p class="muted tiny">Page activity, wallet actions, trades, profile changes, KYC and support events saved to Firestore.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Activity</th><th>Details</th><th>Status</th></tr></thead><tbody>'+activityRows(activity)+'</tbody></table></div></div><div class="content-panel"><h3>Login & security history · latest 100</h3><p class="muted tiny">Device, browser and timezone only. No GPS or raw IP address is collected.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Event</th><th>Device</th><th>Browser</th><th>Timezone</th></tr></thead><tbody>'+loginRows(logins)+'</tbody></table></div></div><div class="content-panel"><h3>Internal transfers · latest 100</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Direction</th><th>Asset</th><th>Amount</th><th>Status</th><th>Counterparty</th></tr></thead><tbody>'+transferRows(transfers)+'</tbody></table></div></div><div class="content-panel"><h3>Trade history · latest 50 stored</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Side</th><th>Asset</th><th>Amount / quantity</th><th>Status</th></tr></thead><tbody>'+tradeRows(tradeHistory)+'</tbody></table></div></div><div class="content-panel"><h3>Deposit requests</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Asset</th><th>Network / details</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+historyRows(deposits)+'</tbody></table></div></div><div class="content-panel"><h3>Withdrawal requests</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Asset</th><th>Network / destination</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+historyRows(withdrawals)+'</tbody></table></div></div></div>';
-  byId('ocWalletDetailsBack').addEventListener('click',()=>window.adminGetLiveCollection('Users'));
+  const api=window.__ocAdminFirebase;
+  if(!api||typeof api.loadCompleteUserHistory!=='function')throw new Error('Account history module is not ready. Refresh the admin page and try again.');
+  return await api.loadCompleteUserHistory(uid);
  }catch(error){
-  body.innerHTML='<div class="notice"><strong>Could not load account history.</strong><p>'+safeText(error.code||error.message||'Firestore read failed')+'</p><p>Check administrator access and Firestore permissions. No wallet balance or request was changed.</p><button type="button" class="icon-btn" id="ocWalletDetailsBack">← Back to users</button></div>';
+  console.error('Complete user account history failed',error);
+  body.innerHTML='<div class="notice"><strong>Could not load account history.</strong><p>'+safeText(error.code||error.message||'Firestore read failed')+'</p><p>Refresh the page and verify the administrator has read access. This view does not change balances or requests.</p><button type="button" class="icon-btn" id="ocWalletDetailsBack">← Back to users</button></div>';
   byId('ocWalletDetailsBack')?.addEventListener('click',()=>window.adminGetLiveCollection('Users'));
  }
 };
+
 window.adminRefreshDashboard=async function(){
  const api=window.__ocAdminFirebase;
  if(!api||!auth.currentUser)return;
