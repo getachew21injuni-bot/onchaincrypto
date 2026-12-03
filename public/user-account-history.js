@@ -55,3 +55,4 @@ window.adminShowUserWalletDetails=async function(uid){
   byId("ocWalletDetailsBack")?.addEventListener("click",()=>window.adminGetLiveCollection("Users"));
  }catch(error){console.error("Complete user account history failed",error);body.innerHTML='<div class="notice"><strong>Could not load account history.</strong><p>'+esc(error.code||error.message||"Firestore read failed")+'</p><p>Verify administrator access and read permissions for the account-history collections. No wallet balance or request was changed.</p><button type="button" class="icon-btn" id="ocWalletDetailsBack">← Back to users</button></div>';byId("ocWalletDetailsBack")?.addEventListener("click",()=>window.adminGetLiveCollection("Users"));}
 };
+window.__ocLoadCompleteAccountHistory=window.adminShowUserWalletDetails;
