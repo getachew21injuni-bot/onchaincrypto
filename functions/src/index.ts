@@ -63,9 +63,10 @@ export const createSupportTicket = onCall(
 );
 
 
-const supportedDepositAssets = new Set(["USDT", "BTC", "ETH", "BNB", "TRX", "SOL", "USDC"]);
+const supportedDepositAssets = new Set(["USDT","BTC","ETH","BNB","SOL","XRP","USDC","DOGE","TRX","TON","ADA","AVAX","SHIB","LINK","BCH","SUI","XLM","DOT","LTC","NEAR","UNI","ETC","ICP","APT","FIL","HBAR","ARB","OP","RENDER","ATOM","VET","INJ","MKR","DAI","FDUSD","PAXG","XAUT","XAU","POL","AAVE","GRT","ALGO","THETA","MANA","SAND","AXS","EOS","ZEC","XMR","DASH","QNT","CAKE","FLOKI","PEPE","BONK","FET","TAO","JUP","ONDO","SEI","KAS","STX","IMX","WLD"]);
 const depositNetworks = new Set([
-  "TRC20", "ERC20", "BEP20", "Bitcoin", "Ethereum", "Solana", "Polygon",
+  "Bitcoin", "Ethereum", "TRC20", "ERC20", "BEP20", "Solana", "Polygon",
+  "XRP Ledger", "Arbitrum", "Optimism", "Base", "Avalanche C-Chain",
 ]);
 
 function requireSignedIn(request: { auth?: { uid: string; token: Record<string, unknown> } | null }) {
@@ -90,12 +91,18 @@ function requireAdmin(request: { auth?: { uid: string; token: Record<string, unk
  * It does not create a wallet address, verify blockchain transfers, or credit balances.
  */
 export const createDepositRequest = onCall(
-  { enforceAppCheck: true, cors: true },
+  { enforceAppCheck: false, cors: true },
   async (request) => {
     const auth = requireSignedIn(request);
     const asset = typeof request.data?.asset === "string" ? request.data.asset.trim().toUpperCase() : "";
     const network = typeof request.data?.network === "string" ? request.data.network.trim() : "";
-    const txHash = typeof request.data?.txHash === "string" ? request.data.txHash.trim() : "";
+    const transactionHash = typeof request.data?.transactionHash === "string"
+      ? request.data.transactionHash.trim()
+      : typeof request.data?.txHash === "string" ? request.data.txHash.trim() : "";
+    const depositAddress = typeof request.data?.depositAddress === "string" ? request.data.depositAddress.trim() : "";
+    const receiptImage = typeof request.data?.receiptImage === "string" ? request.data.receiptImage : "";
+    const receiptFileName = typeof request.data?.receiptFileName === "string"
+      ? request.data.receiptFileName.trim().slice(0, 120) : "Payment screenshot";
     const amount = request.data?.amount;
 
     if (!supportedDepositAssets.has(asset)) {
@@ -104,21 +111,27 @@ export const createDepositRequest = onCall(
     if (!depositNetworks.has(network)) {
       throw new HttpsError("invalid-argument", "Unsupported network.");
     }
-    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 100000000) {
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
       throw new HttpsError("invalid-argument", "Enter a valid positive amount.");
     }
-    if (txHash.length < 8 || txHash.length > 200 || !/^[a-zA-Z0-9_-]+$/.test(txHash)) {
-      throw new HttpsError("invalid-argument", "Enter a valid transaction reference/hash.");
+    if (transactionHash.length < 8 || transactionHash.length > 180 || !/^[a-zA-Z0-9_-]+$/.test(transactionHash)) {
+      throw new HttpsError("invalid-argument", "Enter a valid transaction hash.");
+    }
+    if (!depositAddress || depositAddress.length > 500) {
+      throw new HttpsError("invalid-argument", "The configured receiving address is missing or invalid.");
+    }
+    if (!receiptImage.startsWith("data:image/jpeg;base64,") || receiptImage.length > 760000) {
+      throw new HttpsError("invalid-argument", "Attach a valid compressed JPEG payment screenshot.");
     }
 
-    // Prevent duplicate transaction references for the same asset/network.
+    // The server owns request creation and duplicate protection.
     const duplicate = await db.collection("depositRequests")
       .where("asset", "==", asset)
       .where("network", "==", network)
-      .where("txHash", "==", txHash)
+      .where("transactionHash", "==", transactionHash)
       .limit(1).get();
     if (!duplicate.empty) {
-      throw new HttpsError("already-exists", "This transaction reference has already been submitted.");
+      throw new HttpsError("already-exists", "This transaction hash has already been submitted.");
     }
 
     const ref = await db.collection("depositRequests").add({
@@ -127,14 +140,17 @@ export const createDepositRequest = onCall(
       asset,
       network,
       amount,
-      txHash,
-      status: "pending_review",
+      depositAddress,
+      transactionHash,
+      receiptImage,
+      receiptFileName,
+      status: "pending",
       createdAt: FieldValue.serverTimestamp(),
       reviewedAt: null,
       reviewedBy: null,
     });
 
-    return { requestId: ref.id, status: "pending_review", balanceCredited: false };
+    return { requestId: ref.id, status: "pending", balanceCredited: false };
   }
 );
 
@@ -154,7 +170,7 @@ export const listMyDepositRequests = onCall(
           asset: data.asset,
           network: data.network,
           amount: data.amount,
-          txHash: data.txHash,
+          transactionHash: data.transactionHash,
           status: data.status,
           createdAt: data.createdAt?.toDate?.().toISOString?.() ?? null,
           reviewedAt: data.reviewedAt?.toDate?.().toISOString?.() ?? null,
@@ -182,7 +198,8 @@ export const adminListDepositRequests = onCall(
           asset: data.asset,
           network: data.network,
           amount: data.amount,
-          txHash: data.txHash,
+          transactionHash: data.transactionHash,
+          depositAddress: data.depositAddress,
           status: data.status,
           createdAt: data.createdAt?.toDate?.().toISOString?.() ?? null,
         };
@@ -265,15 +282,14 @@ export const adminReviewDepositRequest = onCall(
       if (!userSnap.exists) throw new HttpsError("not-found", "Customer account was not found.");
       if (duplicateSnap.exists) throw new HttpsError("already-exists", "This transaction has already been credited.");
 
-      const profile = userSnap.data() || {};
-      const wallet = walletSnap.exists ? walletSnap.data() || {} : {};
-      const profileAssets = profile.demoAssetBalances && typeof profile.demoAssetBalances === "object"
-        ? profile.demoAssetBalances as Record<string, unknown> : {};
+      if (!walletSnap.exists) {
+        throw new HttpsError("failed-precondition", "Canonical server wallet is missing; no deposit was credited.");
+      }
+      const wallet = walletSnap.data() || {};
       const holdings = wallet.holdings && typeof wallet.holdings === "object"
-        ? wallet.holdings as Record<string, unknown> : { ...profileAssets };
+        ? wallet.holdings as Record<string, unknown> : {};
       const history = Array.isArray(wallet.history) ? wallet.history : [];
-      const currentBalance = walletSnap.exists && wallet.balance !== undefined
-        ? Number(wallet.balance) : Number(profile.demoBalanceUSDT ?? 0);
+      const currentBalance = Number(wallet.balance);
       const before = asset === "USDT" ? currentBalance : Number(holdings[asset] || 0);
       if (!Number.isFinite(currentBalance) || currentBalance < 0 || !Number.isFinite(before) || before < 0) {
         throw new HttpsError("failed-precondition", "Customer wallet balance is invalid.");
@@ -288,19 +304,13 @@ export const adminReviewDepositRequest = onCall(
         history, updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
       if (asset === "USDT") {
-        transaction.update(userRef, { demoBalanceUSDT: after, demoBalanceUpdatedAt: FieldValue.serverTimestamp() });
         transaction.set(usdtLedgerRef, {
           uid, type: "deposit", amountUSDT: amount, balanceBeforeUSDT: before,
           balanceAfterUSDT: after, createdAt: FieldValue.serverTimestamp(),
           createdAtText: new Date().toISOString(), createdBy: admin.uid,
-          note: "Verified external deposit request", source: "admin-deposit-review", status: "completed",
+          note: "Verified external deposit request", source: "admin-server-deposit", status: "completed",
         });
       } else {
-        transaction.update(userRef, {
-          demoAssetBalances: nextHoldings,
-          demoAssetBalancesUpdatedAt: FieldValue.serverTimestamp(),
-          demoAssetBalancesUpdatedBy: typeof admin.token.email === "string" ? admin.token.email : admin.uid,
-        });
         transaction.set(assetLedgerRef, {
           uid, type: "deposit", asset, amount, balanceBefore: before, balanceAfter: after,
           createdAt: FieldValue.serverTimestamp(), createdAtText: new Date().toISOString(),
@@ -320,7 +330,7 @@ export const adminReviewDepositRequest = onCall(
         kind: "deposit", title: "Deposit approved",
         message: "Your deposit of " + amount.toLocaleString() + " " + asset + " has been approved and credited to your Onchain account.",
         createdAt: FieldValue.serverTimestamp(), readAt: null,
-        createdBy: admin.uid, source: "admin-demo",
+        createdBy: admin.uid, source: "admin-server-deposit",
       });
       transaction.update(ref, {
         status: "approved", reviewNote: note,

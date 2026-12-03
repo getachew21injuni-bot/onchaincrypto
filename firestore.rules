@@ -5,6 +5,13 @@ service cloud.firestore {
     function owns(uid) { return signedIn() && request.auth.uid == uid; }
     function isAdmin() { return signedIn() && (request.auth.token.get('admin', false) == true || (request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '') in ['getachew21.INJ.UNI@gmail.com', 'getachew21.inj.uni@gmail.com'])); }
 
+    // Canonical wallet ledger is server-written. Users can read only their own
+    // entries; verified administrators can review all entries. Client writes are forbidden.
+    match /walletLedger/{entryId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
     // Per-account trading state and results. This is an account-specific
     // platform ledger snapshot, separate from admin-controlled deposit credits.
     match /userTradeState/{uid} {
@@ -313,19 +320,11 @@ service cloud.firestore {
     }
 
 
-    // Deposit requests are user-submitted. Approval/rejection and wallet credit
-    // are performed atomically by the authenticated OnChainSpro Worker only.
+    // Deposit requests are created only by the authenticated Firebase callable function.
+    // Client-side writes are disabled so request validation and duplicate checks stay server-side.
+    // The authenticated OnChainSpro Worker performs review, wallet credit and ledger writes.
     match /depositRequests/{requestId} {
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.keys().hasOnly(['uid','email','asset','network','amount','depositAddress','transactionHash','receiptImage','receiptFileName','status','createdAt'])
-        && request.resource.data.asset is string && request.resource.data.network is string
-        && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 1000000000
-        && request.resource.data.depositAddress is string && request.resource.data.depositAddress.size() > 0
-        && request.resource.data.transactionHash is string && request.resource.data.transactionHash.size() >= 8 && request.resource.data.transactionHash.size() <= 180
-        && request.resource.data.receiptImage is string && request.resource.data.receiptImage.size() <= 760000
-        && request.resource.data.receiptImage.matches('^data:image/jpeg;base64,.*')
-        && request.resource.data.receiptFileName is string && request.resource.data.receiptFileName.size() <= 120;
+      allow create: if false;
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       // Client-side approval is deliberately forbidden; the Worker uses its
       // service identity to atomically update this request and the wallet ledger.
