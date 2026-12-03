@@ -901,20 +901,21 @@ const auth=getAuth(app),db=getFirestore(app),byId=id=>document.getElementById(id
 const functions=getFunctions(app,'us-central1');
 const adminDeleteUserCall=httpsCallable(functions,'adminDeleteUser');
 
-const adminReviewDepositCall=httpsCallable(functions,'adminReviewDepositRequest');
 window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,setDoc,deleteDoc,writeBatch,serverTimestamp,runTransaction,onSnapshot,reviewDepositRequest:async(payload)=>{
  const user=auth.currentUser;
  if(!user||!user.emailVerified||(user.email||'').toLowerCase()!=='getachew21.inj.uni@gmail.com')throw new Error("Verified administrator sign-in required.");
+ const token=await user.getIdToken(true);
+ let response;
  try{
-  const response=await adminReviewDepositCall(payload);
-  if(!response?.data||!['approved','rejected'].includes(response.data.status))throw new Error("The server did not confirm the deposit review.");
-  return response;
- }catch(error){
-  console.error("Secure Firebase deposit review failed:",error);
-  const code=String(error?.code||'').replace(/^functions\//,'');
-  const message=error?.message||"Unknown server error.";
-  throw new Error((code?code+": ":"")+message+" No wallet balance was changed unless the server explicitly confirmed approval.");
+  response=await fetch("https://onchainspro-wallet-api-v2.getachew21-inj-uni.workers.dev/v1/admin/review-deposit",{method:"POST",mode:"cors",cache:"no-store",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ }catch(networkError){
+  console.error("Secure deposit review request could not reach the wallet API:",networkError);
+  throw new Error("The secure wallet API could not be reached. No review result was confirmed and no wallet balance was changed.");
  }
+ const raw=await response.text();let result={};
+ try{result=raw?JSON.parse(raw):{};}catch{result={error:raw.slice(0,300)};}
+ if(!response.ok||!result.ok)throw new Error(result.error||("Deposit review failed (HTTP "+response.status+")."));
+ return {data:result};
 },adjustWallet:async(payload)=>{
  const user=auth.currentUser;if(!user)throw new Error("Administrator sign-in is required.");
  const token=await user.getIdToken(true);
