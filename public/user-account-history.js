@@ -37,8 +37,9 @@ window.adminShowUserWalletDetails=async function(uid){
    const amount=num(x.amount??x.amountUSDT??x.quantity),stamp=ms(x.createdAt||x.submittedAt);
    const before=x.balanceBefore??x.balanceBeforeUSDT??"",after=x.balanceAfter??x.balanceAfterUSDT??"";
    const reference=x.transactionHash||x.txHash||x.requestId||"";
-   const key=reference?"ref:"+reference:"sig:"+[type,asset,amount,stamp,before,after].join("|");
-   if(ledgerSeen.has(key))return false;ledgerSeen.add(key);return true;
+   const signature="sig:"+[type,asset,amount,stamp,before,after].join("|");
+   const keys=[signature,...(reference?["ref:"+reference]:[])];
+   if(keys.some(key=>ledgerSeen.has(key)))return false;keys.forEach(key=>ledgerSeen.add(key));return true;
   });
   [ledger,profileUsdtLedger,profileAssetLedger,allLedgers,deposits,withdrawals,activity,logins,sentTransfers,receivedTransfers,sentRequests,receivedRequests,legacyDepositByUser,legacyWithdrawByUser].forEach(a=>a.sort(byTime));
   const transferIds=new Set(),transfers=[...sentTransfers.map(x=>({...x,direction:"Sent"})),...receivedTransfers.map(x=>({...x,direction:"Received"}))].filter(x=>{const k=x.id+":"+x.direction;if(transferIds.has(k))return false;transferIds.add(k);return true;}).sort(byTime);
