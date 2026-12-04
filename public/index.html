@@ -9000,8 +9000,9 @@ if(kyc){
    const state=String((snap.exists()?snap.data()?.status:null)||"not_submitted").toLowerCase(),form=byId("ocKycForm"),profileStatus=byId("ocProfileKycStatus");
    if(!snap.metadata?.fromCache&&!snap.metadata?.hasPendingWrites&&auth.currentUser?.uid===user.uid){
     const verifiedState=["approved","pending","rejected","not_submitted"].includes(state)?state:"unknown";
-    window.__ocKycGateUid=user.uid;window.__ocKycGateState=verifiedState;
+    window.__ocKycGateUid=user.uid;window.__ocKycGateState=verifiedState;window.__ocKycGateError=null;
    }
+   if(window.__ocKycGateState==="error"&&window.__ocKycGateUid===user.uid&&snap.metadata?.fromCache){if(form)form.hidden=true;return;}
    if(profileStatus){const labels={approved:["Verified","Successfully verified. Your identity has been approved by the Onchain admin team.","green-tag"],pending:["Pending","Your KYC submission is waiting for admin review.",""],rejected:["Rejected","Your KYC submission was not approved. Please review and resubmit.",""],not_submitted:["Not submitted","Submit your identity details to request verification.",""]};const item=labels[state]||labels.not_submitted;profileStatus.innerHTML='<div class="settings-item"><div><strong class="feature-label">Identity verification</strong><p class="muted tiny">'+item[1]+'</p></div><span class="tag '+item[2]+'">'+item[0]+'</span></div>';}
    if(state==="approved"){
     statusHost.innerHTML='<div class="panel" style="padding:16px;margin-bottom:14px;border:1px solid #0ecb81"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:30px;color:#0ecb81">✓</span><div><h3 style="margin:0;color:#0ecb81">Successfully Verified</h3><p style="margin:4px 0 0">Your identity has been approved by the Onchain admin team.</p></div></div><p class="muted tiny" style="margin:12px 0 0">Your identity verification status is approved.</p></div>';if(form)form.hidden=true;
