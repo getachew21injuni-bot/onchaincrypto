@@ -3797,6 +3797,51 @@ document.getElementById("resendEmailCodeBtn")?.addEventListener("click", async (
     msg(error?.message || "Could not send the code. Please try again.");
   } finally { button.disabled = false; }
 });
+// Shared KYC gate: this module owns the Firebase SDK and exposes only the checked result to the page router.
+window.ocReadKycGate=async function(user,force=false){
+ if(!user)return {allowed:false,status:"signed_out"};
+ const uid=user.uid,cachedUid=window.__ocKycGateUid,cachedState=window.__ocKycGateState;
+ if(!force&&cachedUid===uid&&["approved","pending","not_submitted","rejected","unknown","error"].includes(cachedState))return {allowed:["approved","pending"].includes(cachedState),status:cachedState};
+ if(!force&&cachedUid===uid&&cachedState==="checking"&&window.__ocKycGateReadPromise)return window.__ocKycGateReadPromise;
+ window.__ocKycGateUid=uid;window.__ocKycGateState="checking";
+ const read=(async()=>{
+  try{
+   const snapshot=await getDoc(doc(db,"kycSubmissions",uid));
+   if(snapshot.metadata?.fromCache)throw new Error("kyc-server-read-unavailable");
+   const status=String((snapshot.exists()?snapshot.data()?.status:null)||"not_submitted").trim().toLowerCase();
+   const normalized=["approved","pending","not_submitted","rejected"].includes(status)?status:"unknown";
+   if(auth.currentUser?.uid!==uid)throw new Error("kyc-session-changed");
+   window.__ocKycGateUid=uid;window.__ocKycGateState=normalized;window.__ocKycGateError=null;
+   return {allowed:["approved","pending"].includes(normalized),status:normalized};
+  }catch(error){
+   if(auth.currentUser?.uid===uid){window.__ocKycGateUid=uid;window.__ocKycGateState="error";window.__ocKycGateError=String(error?.code||error?.message||"verification-status-unavailable");}
+   console.warn("Mandatory KYC server check failed:",error?.code||error?.message||error);
+   return {allowed:false,status:"error",error};
+  }finally{window.__ocKycGateReadPromise=null;}
+ })();
+ window.__ocKycGateReadPromise=read;
+ return read;
+};
+window.ocRenderKycGateError=function(error){
+ const host=document.getElementById("ocKycReviewStatus"),form=document.getElementById("ocKycForm");
+ if(form)form.hidden=true;
+ if(host)host.innerHTML='<div class="notice" role="alert" style="margin-bottom:14px"><strong>Could not verify your KYC status</strong><p>For your security, access is paused until OnChain can confirm your verification from the server. Check your connection and retry.</p><button type="button" class="secondary" id="ocKycGateRetry">Retry verification</button><p class="muted tiny" id="ocKycGateErrorDetail"></p></div>';
+ const detail=document.getElementById("ocKycGateErrorDetail");
+ if(detail)detail.textContent=String(error?.code||error?.message||window.__ocKycGateError||"Server check unavailable");
+};
+document.addEventListener("click",event=>{
+ const retry=event.target instanceof Element?event.target.closest("#ocKycGateRetry"):null;
+ if(!retry)return;
+ event.preventDefault();
+ const user=auth.currentUser;
+ if(!user)return;
+ retry.disabled=true;retry.textContent="Checking…";
+ void window.ocReadKycGate(user,true).then(result=>{
+  if(result.allowed){window.__ocKycGateError=null;window.__ocNavigatePage?.("home",{noStack:true});}
+  else if(result.status==="error")window.ocRenderKycGateError(result.error);
+  else window.__ocNavigatePage?.("kyc",{noStack:true});
+ });
+},true);
 // Route authenticated users only after the server confirms their KYC state.
 async function openHomeAfterAuth() {
   window.ocLoggedOut = false;
@@ -3805,7 +3850,7 @@ async function openHomeAfterAuth() {
   document.body.classList.remove("oc-logged-out", "oc-auth-screen", "oc-register-mode", "oc-visitor-mode");
   window.ocSetAuthScreenVisibility?.(true);
   const user=auth.currentUser||window.onchaincryptoCurrentUser||null;
-  const gate=user?await ocReadKycGate(user):{allowed:true,status:"signed_out"};
+  const gate=user?await window.ocReadKycGate(user):{allowed:true,status:"signed_out"};
   const routeNames = new Set(["home","markets","trade","browser","wallet","deposit","withdraw","transfer","convert","history","profile","financial","kyc","notifications","support","admin","copytrading"]);
   const requestedPage = String(location.hash || "").replace(/^#/, "").toLowerCase();
   const requestedDestination = routeNames.has(requestedPage) ? requestedPage : "home";
@@ -3815,7 +3860,7 @@ async function openHomeAfterAuth() {
   } else if (typeof window.showPage === "function") {
     window.showPage(destinationPage);
   }
-  if(gate.status==="error"||gate.status==="unknown")ocRenderKycGateError(gate.error||new Error("Unsupported KYC status; contact support"));
+  if(gate.status==="error"||gate.status==="unknown")window.ocRenderKycGateError(gate.error||new Error("Unsupported KYC status; contact support"));
   if (typeof window.refreshProfileAccountInfo === "function") {
     try { window.refreshProfileAccountInfo(); } catch (_) {}
   }
@@ -4874,57 +4919,7 @@ body{background-color:#020a12!important;background-image:radial-gradient(ellipse
   };
 
   const ocKycPrivatePages=new Set(["home","markets","trade","browser","wallet","deposit","withdraw","transfer","convert","history","profile","financial","notifications","support","admin","copytrading"]);
-let ocKycGateReadPromise=null;
-async function ocReadKycGate(user,force=false){
- if(!user)return {allowed:false,status:"signed_out"};
- const uid=user.uid;
- const cachedUid=window.__ocKycGateUid;
- const cachedState=window.__ocKycGateState;
- if(!force&&cachedUid===uid&&["approved","pending","not_submitted","rejected","unknown","error"].includes(cachedState))return {allowed:["approved","pending"].includes(cachedState),status:cachedState};
- if(!force&&cachedUid===uid&&cachedState==="checking"&&ocKycGateReadPromise)return ocKycGateReadPromise;
- window.__ocKycGateUid=uid;
- window.__ocKycGateState="checking";
- const read=(async()=>{
-  try{
-   const snapshot=await getDoc(doc(db,"kycSubmissions",uid));
-   if(snapshot.metadata?.fromCache)throw new Error("kyc-server-read-unavailable");
-   const status=String((snapshot.exists()?snapshot.data()?.status:null)||"not_submitted").trim().toLowerCase();
-   const normalized=["approved","pending","not_submitted","rejected"].includes(status)?status:"unknown";
-   if(auth.currentUser?.uid!==uid)throw new Error("kyc-session-changed");
-   window.__ocKycGateUid=uid;
-   window.__ocKycGateState=normalized;
-   return {allowed:["approved","pending"].includes(normalized),status:normalized};
-  }catch(error){
-   if(auth.currentUser?.uid===uid){window.__ocKycGateUid=uid;window.__ocKycGateState="error";window.__ocKycGateError=String(error?.code||error?.message||"verification-status-unavailable");}
-   console.warn("Mandatory KYC server check failed:",error?.code||error?.message||error);
-   return {allowed:false,status:"error",error};
-  }finally{ocKycGateReadPromise=null;}
- })();
- ocKycGateReadPromise=read;
- return read;
-}
-function ocRenderKycGateError(error){
- const host=document.getElementById("ocKycReviewStatus");
- const form=document.getElementById("ocKycForm");
- if(form)form.hidden=true;
- if(host)host.innerHTML='<div class="notice" role="alert" style="margin-bottom:14px"><strong>Could not verify your KYC status</strong><p>For your security, access is paused until OnChain can confirm your verification from the server. Check your connection and retry.</p><button type="button" class="secondary" id="ocKycGateRetry">Retry verification</button><p class="muted tiny" id="ocKycGateErrorDetail"></p></div>';
- const detail=document.getElementById("ocKycGateErrorDetail");
- if(detail)detail.textContent=String(error?.code||error?.message||window.__ocKycGateError||"Server check unavailable");
-}
-document.addEventListener("click",event=>{
- const retry=event.target instanceof Element?event.target.closest("#ocKycGateRetry"):null;
- if(!retry)return;
- event.preventDefault();
- const user=auth.currentUser;
- if(!user)return;
- retry.disabled=true;retry.textContent="Checking…";
- void ocReadKycGate(user,true).then(result=>{
-  if(result.allowed){window.__ocKycGateError=null;window.__ocNavigatePage?.("home",{noStack:true});}
-  else if(result.status==="error")ocRenderKycGateError(result.error);
-  else window.__ocNavigatePage?.("kyc",{noStack:true});
- });
-},true);
-function navigate(page, opts={}){
+  function navigate(page, opts={}){
     // Firebase Auth is authoritative. A stale bootstrap flag must not hide the
     // signed-in header or app pages after the persisted session has restored.
     const authenticatedUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser||null;
@@ -4943,13 +4938,13 @@ function navigate(page, opts={}){
         const requestedPage=page;
         page="kyc";
         if(!["not_submitted","rejected","unknown","error"].includes(state)){
-          void ocReadKycGate(authenticatedUser).then(result=>{
+          void window.ocReadKycGate(authenticatedUser).then(result=>{
             if(auth.currentUser?.uid!==uid)return;
             if(result.allowed)navigate(requestedPage,{noStack:true});
-            else if(result.status==="error")ocRenderKycGateError(result.error);
+            else if(result.status==="error")window.ocRenderKycGateError(result.error);
           });
         }else if(state==="error"||state==="unknown"){
-          queueMicrotask(()=>ocRenderKycGateError(new Error(window.__ocKycGateError||"Unsupported KYC status; contact support")));
+          queueMicrotask(()=>window.ocRenderKycGateError(new Error(window.__ocKycGateError||"Unsupported KYC status; contact support")));
         }
       }
     }
