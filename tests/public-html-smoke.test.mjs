@@ -230,7 +230,9 @@ test("Support navigation intent survives the asynchronous Firebase/KYC startup r
   const authEnd = html.indexOf("function showNewUserWelcomeOnce", authStart);
   assert.ok(authStart >= 0 && authEnd > authStart, "Expected the initial authenticated route handler");
   const authHandler = html.slice(authStart, authEnd);
-  assert.ok(!authHandler.includes("window.ocPendingPage = null;"), "Startup must not erase a route requested while auth restoration is running");
+  const pendingRead = authHandler.indexOf("const pendingPage = String(window.ocPendingPage ||");
+  const pendingClear = authHandler.indexOf("window.ocPendingPage = null;");
+  assert.ok(pendingRead >= 0 && pendingClear > pendingRead, "Startup must read the pending route before clearing it");
   assert.ok(authHandler.includes('const pendingPage = String(window.ocPendingPage || ""'), "The startup route must prioritize an explicit pending page");
   assert.ok(authHandler.includes("window.ocPendingPage = null;"), "The pending route must be consumed after it is read");
   assert.ok(html.includes('window.ocPendingPage=page;if(page==="support")'), "Support menu clicks must publish their route intent before navigation");
