@@ -251,11 +251,15 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
   assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
-  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-visible-2"), "The launcher must be present in static HTML and load a cache-busted support module");
+  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-original-3"), "The launcher must be present in static HTML and load a cache-busted support module");
   assert.ok(supportChat.includes('document.getElementById("oc-support-button")||document.createElement("button")'), "The support module must reuse the static launcher instead of creating a duplicate");
   assert.ok(supportChat.includes('setProperty("z-index","2147483647","important")'), "The launcher must stay above page overlays");
   assert.ok(supportChat.includes('box.id="oc-chat"'), "The support chat panel must exist");
   assert.ok(supportChat.includes("<b>OnChainSpro Support</b>"), "The chat must open as OnChainSpro Support");
+  assert.ok(supportChat.includes("Common questions · Choose a topic"), "Original common questions must be visible when Support opens");
+  for (const topic of ['data-topic="Deposit"','data-topic="Withdrawal"','data-topic="KYC / Identity verification"','data-topic="Password reset / Login"','data-topic="Trading"','data-topic="Send / Transfer"']) assert.ok(supportChat.includes(topic), "Missing original support topic: "+topic);
+  assert.ok(!supportChat.includes('id="oc-ai-mode"')&&!supportChat.includes('id="oc-agent-mode"'), "Restore the original single Support experience instead of the newer mode tabs");
+  assert.ok(!supportChat.includes('<details class="oc-help-details"'), "Original common questions must be visible, not collapsed behind a disclosure");
   assert.ok(supportChat.includes('tickets.filter(t=>["open","in_progress"].includes(String(t.status||"open")))'), "The latest active customer conversation must resume automatically");
   assert.ok(supportChat.includes('source:"website-chat"'), "A first message must create a persistent support ticket");
   assert.ok(supportChat.includes('senderRole:"customer"'), "Customer messages must be saved with the customer role");
