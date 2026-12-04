@@ -240,7 +240,8 @@ test("Support navigation intent survives the asynchronous Firebase/KYC startup r
   assert.ok(html.includes('ensureMoreMenuContent();ensureSupportMenuEntry();'), "Support must be inserted when the account menu opens");
   assert.ok(html.includes('if(guest && !["register","public-market","support"].includes(page)) page="register";'), "Visitors must be able to open Support without being forced to Sign In");
   assert.ok(html.includes('const destinationPage = user&&!gate.allowed&&requestedDestination!=="support" ? "kyc" : requestedDestination;'), "KYC gating must not redirect a user away from Support");
-  assert.ok(!html.includes('"notifications","support","admin"'), "Support must not be treated as a KYC-private page");
+  const privatePages = html.match(/const ocKycPrivatePages=new Set\(\[([^\]]+)\]\)/)?.[1] || "";
+  assert.ok(!privatePages.includes('"support"'), "Support must not be treated as a KYC-private page");
 });
 
 test("customer support opens directly into one persistent agent conversation", () => {
