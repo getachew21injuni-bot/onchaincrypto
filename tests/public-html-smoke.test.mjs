@@ -175,6 +175,13 @@ test("OnChainSpro uses one authoritative auth observer for login state and route
   assert.ok(html.includes("const guest=window.ocLoggedOut===true&&!authenticatedUser;"), "The central router must enforce the private-page sign-in rule");
 });
 
+test("Support menu and support links always route to the dedicated Support page", () => {
+  assert.ok(html.includes('event.stopImmediatePropagation();const page=String(btn.dataset.menuPage||"").trim().toLowerCase();'), "Support menu navigation must prevent competing click handlers from changing the destination");
+  assert.ok(html.includes('const route=window.__ocNavigatePage;if(typeof route==="function")route(page);'), "Support menu navigation must use the authoritative page router after Firebase auth is ready");
+  assert.ok(html.includes('window.__ocNavigatePage("support")'), "Support links must open the dedicated Support page instead of opening the assistant home view");
+  assert.ok(html.includes('try{if(window.ocAuthReady)await window.ocAuthReady;}catch(error){console.warn("Support navigation auth readiness:"'), "Support routing must wait for Firebase auth restoration");
+});
+
 test("all OnChain navigation uses one Firebase-authoritative router", () => {
   const normalizedHtml = html.replace(/\r\n/g, "\n");
   assert.match(normalizedHtml, /function showPage\(page\)\s*\{\s*\/\/ Keep every in-module navigation request on the same authoritative router\./, "Legacy in-module navigation must delegate to the central router");
