@@ -6295,17 +6295,20 @@ html.oc-light-theme #page-register .auth-main-panel p,html.oc-light-theme #page-
    button.setAttribute("aria-pressed",light?"true":"false");
   }
  }
- let saved="light";
+ // Version the preference key so the old inverted/light-by-default setting is
+ // migrated to the requested dark default exactly once. New user choices persist.
+ const preferenceKey=key+"_v2";
+ let saved="dark";
  try{
-  const prior=localStorage.getItem(key);
-  saved=prior==="dark"?"light":(prior||"light");
-  localStorage.setItem(key,saved);
+  const prior=localStorage.getItem(preferenceKey);
+  saved=prior==="light"?"light":"dark";
+  localStorage.setItem(preferenceKey,saved);
  }catch(e){}
  apply(saved);
  if(button)button.addEventListener("click",function(){
   const next=root.classList.contains("oc-light-theme")?"dark":"light";
   apply(next);
-  try{localStorage.setItem(key,next)}catch(e){}
+  try{localStorage.setItem(preferenceKey,next)}catch(e){}
  });
 })();
 </script>

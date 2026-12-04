@@ -118,3 +118,48 @@ main button:focus-visible:not(#page-wallet button){
   #page-home .quick-action-grid>.quick-action,
   #page-markets .quick-action-grid>.quick-action{transition:none!important}
 }
+/* Dark-first Binance palette. The legacy light-mode default was inverted and
+   caused the whole platform to reopen white; the versioned preference now
+   defaults dark while still allowing an explicit user light-mode choice. */
+html:not(.oc-light-theme) body:not(.oc-auth-screen) main>section:not(#page-wallet) :is(button.primary,.primary,.btn-primary,.oc-primary-btn){
+  color:#17130a!important;
+  background:linear-gradient(110deg,#f0b90b,#fcd535)!important;
+  border:1px solid #ffe08a!important;
+  box-shadow:0 5px 16px rgba(240,185,11,.16)!important;
+}
+html:not(.oc-light-theme) body:not(.oc-auth-screen) main>section:not(#page-wallet) :is(button.primary,.primary,.btn-primary,.oc-primary-btn):hover{
+  background:#fcd535!important;border-color:#ffe08a!important;
+}
+html:not(.oc-light-theme) body:not(.oc-auth-screen) main>section:not(#page-wallet) :is(button.secondary,.secondary,.resource-action){
+  background:linear-gradient(145deg,#202630,#181a20)!important;
+  color:#eaecef!important;border:1px solid #66521c!important;
+}
+html:not(.oc-light-theme) .home-welcome-oval{
+  border-color:rgba(240,185,11,.42)!important;
+  background:radial-gradient(ellipse at 78% 45%,#3b2b0c 0%,#1d1a12 36%,#111318 70%,#0b0e11 100%)!important;
+  box-shadow:0 20px 60px #0008,inset 0 0 40px rgba(240,185,11,.06)!important;
+}
+html:not(.oc-light-theme) .home-welcome-oval:before,
+html:not(.oc-light-theme) .home-welcome-oval:after{border-color:rgba(240,185,11,.12)!important}
+html:not(.oc-light-theme) .home-eyebrow,
+html:not(.oc-light-theme) .home-welcome-copy h1 span{color:#f0b90b!important}
+html:not(.oc-light-theme) .home-brand-orb{
+  background:radial-gradient(circle,#3b2b0c,#111318 72%)!important;
+  box-shadow:0 0 55px rgba(240,185,11,.13),0 0 0 1px rgba(240,185,11,.35)!important;
+}
+html:not(.oc-light-theme) .home-orbit{border-color:rgba(240,185,11,.2)!important}
+html:not(.oc-light-theme) .home-coin{
+  background:linear-gradient(145deg,#3a3019,#171a20)!important;
+  border-color:rgba(240,185,11,.4)!important;
+}
+html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card{
+  background:linear-gradient(145deg,#1b1e24,#12151a)!important;
+  border:1px solid #66521c!important;color:#eaecef!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.24)!important;
+}
+html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-top span{
+  color:#f0d98c!important;background:#302714!important;border-color:#725a12!important;
+}
+html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-icon{
+  color:#f0b90b!important;background:#302714!important;
+}
