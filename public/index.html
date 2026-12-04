@@ -6064,7 +6064,31 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
  window.setInterval(()=>{if(!document.hidden)refresh()},30000);
 })();
 </script>
-\n<button id="oc-support-button" type="button" aria-label="Open OnChainSpro Support" title="Open OnChainSpro Support"  style="position:fixed!important;right:18px!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;z-index:2147483647!important;width:58px!important;height:58px!important;border:1px solid rgba(32,217,255,.7)!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;background:linear-gradient(145deg,#102641,#071426)!important;color:#20d9ff!important;box-shadow:0 8px 28px #0007,0 0 18px #20d9ff26!important;cursor:pointer!important;font-size:30px!important">🎧</button><script type="module" src="./support-chat.js?v=20261204-support-original-4"></script>\n
+\n<button id="oc-support-button" type="button" aria-label="Open OnChainSpro Support" title="Open OnChainSpro Support"  style="position:fixed!important;right:18px!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;z-index:2147483647!important;width:58px!important;height:58px!important;border:1px solid rgba(32,217,255,.7)!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;background:linear-gradient(145deg,#102641,#071426)!important;color:#20d9ff!important;box-shadow:0 8px 28px #0007,0 0 18px #20d9ff26!important;cursor:pointer!important;font-size:30px!important">🎧</button><script id="oc-support-launcher-route">
+(()=> {
+ const launcher=document.getElementById("oc-support-button");
+ if(!launcher||launcher.dataset.ocRouteBound==="true")return;
+ launcher.dataset.ocRouteBound="true";
+ launcher.addEventListener("click",async event=>{
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+  window.ocCloseOnchainBots?.();
+  try{if(window.ocAuthReady)await window.ocAuthReady;}catch(error){console.warn("Support launcher auth readiness:",error);}
+  const route=window.__ocNavigatePage;
+  if(typeof route==="function"){route("support");return;}
+  const page=document.getElementById("page-support");
+  if(!page)return;
+  document.querySelectorAll("main > section[id^='page-']").forEach(section=>{
+   section.classList.add("hidden");
+   section.setAttribute("hidden","");
+  });
+  page.classList.remove("hidden");
+  page.removeAttribute("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+ },true);
+})();
+</script><script type="module" src="./support-chat.js?v=20261204-support-original-5"></script>\n
 <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-market-overview.js"></script>
 <script id="oc-public-market-experience-script">
 (function(){
