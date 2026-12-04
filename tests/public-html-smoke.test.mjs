@@ -225,6 +225,17 @@ test("wallet state subscribes to Firestore for live cross-device balance and his
   assert.ok(html.includes("state={balance:Math.round(balance*100)/100,holdings,history};"), "Remote balance, holdings and trade history must replace the stale device view together");
 });
 
+test("Support navigation intent survives the asynchronous Firebase/KYC startup route", () => {
+  const authStart = html.indexOf("async function openHomeAfterAuth()");
+  const authEnd = html.indexOf("function showNewUserWelcomeOnce", authStart);
+  assert.ok(authStart >= 0 && authEnd > authStart, "Expected the initial authenticated route handler");
+  const authHandler = html.slice(authStart, authEnd);
+  assert.ok(!authHandler.includes("window.ocPendingPage = null;"), "Startup must not erase a route requested while auth restoration is running");
+  assert.ok(authHandler.includes("const pendingPage = String(window.ocPendingPage || \"\"), "The startup route must prioritize an explicit pending page");
+  assert.ok(authHandler.includes("window.ocPendingPage = null;"), "The pending route must be consumed after it is read");
+  assert.ok(html.includes('window.ocPendingPage=page;if(page==="support")'), "Support menu clicks must publish their route intent before navigation");
+});
+
 test("customer support opens directly into one persistent agent conversation", () => {
   assert.ok(html.includes('if(page==="support"){window.ocCloseOnchainBots?.();showPage("support");return;}'), "The Support navigation item must open the dedicated Support page, not the chat welcome screen");
   assert.ok(html.includes('if(action==="contact"){window.ocCloseOnchainBots?.();showPage("support");return}'), "The Contact Support action must route to the dedicated Support page");
