@@ -258,14 +258,14 @@ test("the single assistant uses one theme and closes on outside clicks or naviga
   assert.ok(html.includes('window.addEventListener("hashchange",closeAssistant)'), "Hash navigation must close the assistant");
 });
 
-test("one Home-only support chat opens the agent conversation directly", () => {
+test("support launcher remains visible across customer pages and opens the agent conversation directly", () => {
   assert.ok(supportChat.includes('if(!user||user.isAnonymous)body.insertAdjacentHTML'), "Visitors must sign in before sending a private support message");
   assert.ok(supportChat.includes("function showHome()"), "The support entry point must load the customer's existing conversation");
   assert.ok(supportChat.includes("function newTicket()"), "A new conversation must be available when no active thread exists");
   assert.ok(supportChat.includes('if(u&&!u.isAnonymous)offT=onSnapshot'), "Only signed-in accounts should subscribe to their support conversations");
   assert.ok(supportChat.includes('source:"website-chat"'), "Signed-in support tickets must retain the existing admin inbox source");
-  assert.ok(supportChat.includes("function isHomeSurfaceVisible()"), "The support launcher must remain limited to Home and visitor Home");
-  assert.ok(supportChat.includes('btn.style.display=visible?"flex":"none"'), "The launcher must hide outside Home");
+  assert.ok(supportChat.includes('function syncHomeVisibility(){btn.style.display="flex";'), "The support launcher must remain visible across customer pages");
+  assert.ok(supportChat.includes('function openChat(){box.classList.add("open");showHome()}'), "The support chat must open without a Home-only route restriction");
   assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("support@onchainspro.com"), "The support chat must contain no direct email contact");
   assert.ok(admin.includes("mailto:support@onchainspro.com"), "Direct email support must remain available in the Admin Email section");
   assert.ok(!supportChat.includes("ocSubmitGuestSupport"), "The old separate visitor ticket workflow must not be used");
