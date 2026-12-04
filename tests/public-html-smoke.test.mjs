@@ -236,6 +236,11 @@ test("Support navigation intent survives the asynchronous Firebase/KYC startup r
   assert.ok(authHandler.includes('const pendingPage = String(window.ocPendingPage || ""'), "The startup route must prioritize an explicit pending page");
   assert.ok(authHandler.includes("window.ocPendingPage = null;"), "The pending route must be consumed after it is read");
   assert.ok(html.includes('window.ocPendingPage=page;if(page==="support")'), "Support menu clicks must publish their route intent before navigation");
+  assert.ok(html.includes('function ensureSupportMenuEntry(){if(!moreMenu||moreMenu.querySelector(\'[data-menu-page="support"]\'))return;'), "The account menu must always expose a Support destination");
+  assert.ok(html.includes('ensureMoreMenuContent();ensureSupportMenuEntry();'), "Support must be inserted when the account menu opens");
+  assert.ok(html.includes('if(guest && !["register","public-market","support"].includes(page)) page="register";'), "Visitors must be able to open Support without being forced to Sign In");
+  assert.ok(html.includes('const destinationPage = user&&!gate.allowed&&requestedDestination!=="support" ? "kyc" : requestedDestination;'), "KYC gating must not redirect a user away from Support");
+  assert.ok(!html.includes('"notifications","support","admin"'), "Support must not be treated as a KYC-private page");
 });
 
 test("customer support opens directly into one persistent agent conversation", () => {
