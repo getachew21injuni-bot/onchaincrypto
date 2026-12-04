@@ -77,7 +77,7 @@ main #page-withdraw button[data-action="withdraw"]{
   background:linear-gradient(110deg,#9e2e43,#f6465d)!important;
   border:1px solid #ff7183!important;color:#fff!important;
 }
-main button:focus-visible:not(#page-wallet button){
+main #depositSubmit{background:linear-gradient(110deg,#087b56,#0ecb81)!important;border:1px solid #25d99a!important;color:#041b13!important}\nmain #withdrawSubmit{background:linear-gradient(110deg,#9e2e43,#f6465d)!important;border:1px solid #ff7183!important;color:#fff!important}\nmain button:focus-visible:not(#page-wallet button){
   outline:2px solid #f0b90b!important;outline-offset:3px;
 }
 #page-home .quick-action-grid>.quick-action[data-go="deposit"]{--action-color:var(--oc-action-deposit)!important}
