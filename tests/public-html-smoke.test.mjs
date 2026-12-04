@@ -229,6 +229,9 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
   assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
+  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-visible-2"), "The launcher must be present in static HTML and load a cache-busted support module");
+  assert.ok(supportChat.includes('document.getElementById("oc-support-button")||document.createElement("button")'), "The support module must reuse the static launcher instead of creating a duplicate");
+  assert.ok(supportChat.includes('setProperty("z-index","2147483647","important")'), "The launcher must stay above page overlays");
   assert.ok(supportChat.includes('box.id="oc-chat"'), "The support chat panel must exist");
   assert.ok(supportChat.includes("<b>OnChainSpro Support</b>"), "The chat must open as OnChainSpro Support");
   assert.ok(supportChat.includes('tickets.filter(t=>["open","in_progress"].includes(String(t.status||"open")))'), "The latest active customer conversation must resume automatically");
