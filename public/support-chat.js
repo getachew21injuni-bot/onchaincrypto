@@ -96,7 +96,8 @@ async function newTicket(){
     body.querySelector("#oc-messages").innerHTML='<div class="oc-mode-welcome"><b>Welcome to OnChainSpro Support.</b><br>Ask AI Support a question, choose one of the common topics, or talk to an agent for personal help.</div>';
     const state=box.querySelector("#oc-state");if(state)state.textContent="";
   }else if(!user||user.isAnonymous){
-    body.querySelector("#oc-messages").innerHTML='<p style="color:#b2c5dc">Please sign in to start a private support conversation with our team.</p>';
+    body.querySelector("#oc-messages").innerHTML='<div class="oc-mode-welcome">Sign in to start a private support conversation with our team.</div>';
+    if(!user||user.isAnonymous)body.insertAdjacentHTML("beforeend",'<p style="color:#b2c5dc">Please sign in to send a private support message.</p>');
     const state=box.querySelector("#oc-state");if(state)state.textContent="Sign in to send a private support message.";
   }else{
     const state=box.querySelector("#oc-state");if(state)state.textContent="";
