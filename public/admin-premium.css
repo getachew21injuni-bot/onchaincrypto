@@ -1,5 +1,5 @@
-/* OnChainSpro admin gold + Binance visual layer.
-   Additive presentation only: all data-view hooks, controls and handlers stay intact. */
+/* OnChainSpro admin gold + Binance-inspired button system.
+   Keeps semantic success/danger colors; no data or admin action behavior changes. */
 :root{
   --oc-admin-premium-gold:#f0b90b;
   --oc-admin-deposit:#0ecb81;--oc-admin-withdraw:#f6465d;
@@ -14,17 +14,23 @@ body{
 .topbar{border-bottom-color:rgba(240,185,11,.24)}
 .brand small{color:#d9ad55}
 .nav button.active{
-  color:#211907;
-  background:linear-gradient(120deg,#f0b90b,#d9ad55);
-  border-color:#ffe08a;
-  box-shadow:0 5px 16px rgba(240,185,11,.18);
+  color:#211907;background:linear-gradient(120deg,#f0b90b,#fcd535);
+  border-color:#ffe08a;box-shadow:0 5px 16px rgba(240,185,11,.18);
 }
 .nav button.active .ico{color:#211907}
 .nav button:hover{border-color:rgba(240,185,11,.35);background:rgba(240,185,11,.08)}
+/* Default admin controls use dark surfaces with a gold edge. Inline semantic
+   green/red actions remain green/red, while primary sign-in stays gold. */
+.icon-btn{
+  background:linear-gradient(145deg,#202630,#181a20);
+  border:1px solid #66521c;color:#eaecef;
+  transition:background .18s,border-color .18s,box-shadow .18s;
+}
+.icon-btn:hover{border-color:#f0b90b;box-shadow:0 0 0 1px rgba(240,185,11,.12)}
+.icon-btn:focus-visible,.nav button:focus-visible{outline:2px solid #f0b90b;outline-offset:3px}
 .pill{background:#a77a14;color:#fff4d1}
 .quick-grid .quick{
-  border-color:#3a3424;
-  background:linear-gradient(145deg,#1b1e24,#12151a);
+  border-color:#3a3424;background:linear-gradient(145deg,#1b1e24,#12151a);
   box-shadow:0 10px 26px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025);
 }
 .quick-grid .quick:hover{border-color:#d9ad55;box-shadow:0 14px 30px rgba(0,0,0,.28)}
@@ -43,11 +49,10 @@ body{
 .content-panel,.stat{border-color:#343a40;background:linear-gradient(145deg,#181a20,#12151a)}
 .table-wrap{border-color:#343a40}
 th{background:#20242c;color:#d9ad55}
-.icon-btn:focus-visible,.nav button:focus-visible{outline:2px solid #f0b90b;outline-offset:3px}
 #adminSignOut{background:#343a40;border-color:#56606b}
 #refreshBtn{background:#26313e;border-color:#526174;color:#e6edf5}
 #notifyBtn{background:#322650;border-color:#66519a;color:#e3d8ff}
-#adminSignIn{background:linear-gradient(110deg,#f0b90b,#d9ad55)!important;border-color:#ffe08a!important;color:#211907!important}
+#adminSignIn{background:linear-gradient(110deg,#f0b90b,#fcd535)!important;border-color:#ffe08a!important;color:#211907!important}
 @media(max-width:700px){
   aside{border-bottom-color:rgba(240,185,11,.2)}
   .nav button.active{box-shadow:inset 0 -2px #fff0b3}
