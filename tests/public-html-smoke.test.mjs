@@ -258,7 +258,10 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
   assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
-  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-original-3"), "The launcher must be present in static HTML and load a cache-busted support module");
+  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-original-4"), "The launcher must be present in static HTML and load the corrected support module");
+  assert.ok(!/id="oc-support-button"[^>]*onclick=/.test(html), "The launcher must not have an inline click handler that the module can overwrite");
+  assert.ok(supportChat.includes("async function openSupportPage()") && supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The launcher must use one module-owned handler to navigate to the Support page");
+  assert.ok(supportChat.includes('supportEntry.addEventListener("click",openChat)'), "Talk to an agent inside the Support page must still open the existing chat");
   assert.ok(supportChat.includes('document.getElementById("oc-support-button")||document.createElement("button")'), "The support module must reuse the static launcher instead of creating a duplicate");
   assert.ok(supportChat.includes('setProperty("z-index","2147483647","important")'), "The launcher must stay above page overlays");
   assert.ok(supportChat.includes('box.id="oc-chat"'), "The support chat panel must exist");
