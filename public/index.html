@@ -4939,7 +4939,7 @@ body{background-color:#020a12!important;background-image:radial-gradient(ellipse
         page="kyc";
         if(!["not_submitted","rejected","unknown","error"].includes(state)){
           void window.ocReadKycGate(authenticatedUser).then(result=>{
-            if(auth.currentUser?.uid!==uid)return;
+            if(window.ocFirebaseAuth?.currentUser?.uid!==uid)return;
             if(result.allowed)navigate(requestedPage,{noStack:true});
             else if(result.status==="error")window.ocRenderKycGateError(result.error);
           });
