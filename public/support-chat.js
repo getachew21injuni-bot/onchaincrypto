@@ -17,8 +17,13 @@ const style=document.createElement("style");style.id="oc-single-assistant-theme"
 #oc-chat .oc-support-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 13px;border-top:1px solid #1b4263}
 #oc-chat .oc-support-modes button{min-width:0;padding:10px 8px;border:1px solid #29435e;border-radius:9px;background:#0b1b30;color:#c9d8e8;font-size:12px;font-weight:750;cursor:pointer}
 #oc-chat .oc-support-modes button.active{border-color:#d9ad55;background:linear-gradient(135deg,#332b1c,#1a2635);color:#f2ce7b}
-#oc-chat .oc-common-help{padding:3px 0 10px;margin-bottom:10px;border-bottom:1px solid #1b4263}
-#oc-chat .oc-common-help .oc-ticket{min-height:38px;text-align:center;font-weight:750}
+#oc-chat .oc-common-help{padding:5px 13px;border-bottom:1px solid #1b4263}
+#oc-chat .oc-help-details>summary{display:inline-flex;align-items:center;gap:7px;min-height:22px;color:#91abc5;font-size:11px;font-weight:750;cursor:pointer;list-style:none;user-select:none}
+#oc-chat .oc-help-details>summary::-webkit-details-marker{display:none}
+#oc-chat .oc-help-details>summary::after{content:"＋";color:#d9ad55;font-size:12px}
+#oc-chat .oc-help-details[open]>summary::after{content:"−"}
+#oc-chat .oc-help-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px 0 5px}
+#oc-chat .oc-help-options .oc-ticket{min-height:34px;text-align:center;font-weight:750;margin:0}
 #oc-chat #oc-compose{gap:8px}
 #oc-chat #oc-reply{min-height:58px;max-height:110px;margin:0}
 #oc-chat #oc-compose-actions{justify-content:flex-end}
@@ -80,9 +85,10 @@ function showHome(){
 function renderQuickHelp(){
   const wrap=document.createElement("section");
   wrap.className="oc-common-help";
-  wrap.innerHTML='<p style="color:#91abc5;margin:4px 0 8px;font-weight:750;font-size:13px">Common questions</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px"><button type="button" class="oc-ticket" data-topic="Withdraw" data-q="I need help with a withdrawal. Please explain the withdrawal steps, supported network, fees and current status.">Withdraw</button><button type="button" class="oc-ticket" data-topic="Deposit" data-q="I need help making a deposit. Please explain how to choose the correct network and check my deposit status.">Deposit</button><button type="button" class="oc-ticket" data-topic="KYC" data-q="I need help with KYC identity verification, required documents and my verification status.">KYC</button><button type="button" class="oc-ticket" data-topic="Registration" data-q="I need help with registration or creating my OnChainSpro account.">Registration</button></div>';
+  wrap.innerHTML='<details class="oc-help-details"><summary>Common topics</summary><div class="oc-help-options"><button type="button" class="oc-ticket" data-topic="Withdraw" data-q="I need help with a withdrawal. Please explain the withdrawal steps, supported network, fees and current status.">Withdraw</button><button type="button" class="oc-ticket" data-topic="Deposit" data-q="I need help making a deposit. Please explain how to choose the correct network and check my deposit status.">Deposit</button><button type="button" class="oc-ticket" data-topic="KYC" data-q="I need help with KYC identity verification, required documents and my verification status.">KYC</button><button type="button" class="oc-ticket" data-topic="Registration" data-q="I need help with registration or creating my OnChainSpro account.">Registration</button></div></details>';
   wrap.querySelectorAll("[data-q]").forEach(button=>button.addEventListener("click",()=>{
     selectedSupportTopic=button.dataset.topic||"";
+    wrap.querySelector(".oc-help-details")?.removeAttribute("open");
     if(supportMode!=="ai")setSupportMode("ai");
     void askAi(button.dataset.q||"");
   }));
