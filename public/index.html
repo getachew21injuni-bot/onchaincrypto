@@ -3193,7 +3193,7 @@ function ensureMoreMenuContent(){if(!moreMenu||moreMenu.querySelector("button"))
 }
 function setMoreMenuOpen(open){if(!moreMenu||!moreMenuBtn)return;ensureMoreMenuContent();if(typeof updateProfileAvatarDisplay==="function")updateProfileAvatarDisplay(ocCurrentAvatarDataUrl);moreMenu.classList.toggle("hidden",!open);moreMenu.style.setProperty("display",open?"block":"none","important");moreMenu.style.setProperty("visibility",open?"visible":"hidden","important");moreMenu.style.setProperty("opacity",open?"1":"0","important");moreMenu.style.setProperty("pointer-events",open?"auto":"none","important");moreMenu.style.setProperty("z-index","99999","important");moreMenuBtn.setAttribute("aria-expanded",String(open));moreMenu.setAttribute("aria-hidden",String(!open));}
 moreMenuBtn?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();setMoreMenuOpen(moreMenuBtn.getAttribute("aria-expanded")!=="true");});
-document.addEventListener("click",event=>{const btn=event.target.closest("[data-menu-page]");if(!btn||!moreMenu?.contains(btn))return;const page=btn.dataset.menuPage;setMoreMenuOpen(false);if(page==="support"){window.ocCloseOnchainBots?.();showPage("support");return;}showPage(page);});
+document.addEventListener("click",event=>{const btn=event.target.closest("[data-menu-page]");if(!btn||!moreMenu?.contains(btn))return;const page=btn.dataset.menuPage;setMoreMenuOpen(false);window.ocPendingPage=page;if(page==="support"){window.ocCloseOnchainBots?.();showPage("support");return;}showPage(page);});
 document.querySelectorAll("[data-menu-action]").forEach(btn=>btn.addEventListener("click",()=>{const action=btn.dataset.menuAction;moreMenu.classList.add("hidden");moreMenuBtn.setAttribute("aria-expanded","false");if(action==="contact"){window.ocCloseOnchainBots?.();showPage("support");return}if(action==="about"){showPage("home");}}));
 const resourceContent={
  trading:{title:"📈 Trading tutorials",body:"<p>Learn the basics before placing any trade. Quick Trade calculates outcomes from public market prices and adjusts the internal account balance; it does not place external exchange orders.</p><ol class=\"resource-detail-list\"><li>Learn market orders, limit orders and order-book basics.</li><li>Review price charts, timeframes and volume.</li><li>Understand position sizing, volatility and risk limits.</li><li>Review the displayed trade details and estimated results.</li></ol>",actions:[{label:"Open Trade",page:"trade"}]},
@@ -3845,14 +3845,17 @@ document.addEventListener("click",event=>{
 // Route authenticated users only after the server confirms their KYC state.
 async function openHomeAfterAuth() {
   window.ocLoggedOut = false;
-  window.ocPendingPage = null;
+  // Do not clear a page explicitly requested while Firebase/KYC restoration is pending.
   document.documentElement.classList.remove("oc-auth-pending");
   document.body.classList.remove("oc-logged-out", "oc-auth-screen", "oc-register-mode", "oc-visitor-mode");
   window.ocSetAuthScreenVisibility?.(true);
   const user=auth.currentUser||window.onchaincryptoCurrentUser||null;
   const gate=user?await window.ocReadKycGate(user):{allowed:true,status:"signed_out"};
   const routeNames = new Set(["home","markets","trade","browser","wallet","deposit","withdraw","transfer","convert","history","profile","financial","kyc","notifications","support","admin","copytrading"]);
-  const requestedPage = String(location.hash || "").replace(/^#/, "").toLowerCase();
+  const pendingPage = String(window.ocPendingPage || "").replace(/^#/, "").toLowerCase();
+  window.ocPendingPage = null;
+  const hashPage = String(location.hash || "").replace(/^#/, "").toLowerCase();
+  const requestedPage = routeNames.has(pendingPage) ? pendingPage : hashPage;
   const requestedDestination = routeNames.has(requestedPage) ? requestedPage : "home";
   const destinationPage = user&&!gate.allowed ? "kyc" : requestedDestination;
   if (typeof window.__ocNavigatePage === "function") {
