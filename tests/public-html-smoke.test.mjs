@@ -226,6 +226,9 @@ test("wallet state subscribes to Firestore for live cross-device balance and his
 });
 
 test("customer support opens directly into one persistent agent conversation", () => {
+  assert.ok(html.includes('if(page==="support"){window.ocCloseOnchainBots?.();showPage("support");return;}'), "The Support navigation item must open the dedicated Support page, not the chat welcome screen");
+  assert.ok(html.includes('if(action==="contact"){window.ocCloseOnchainBots?.();showPage("support");return}'), "The Contact Support action must route to the dedicated Support page");
+
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
   assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
