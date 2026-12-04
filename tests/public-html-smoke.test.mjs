@@ -178,6 +178,7 @@ test("OnChainSpro uses one authoritative auth observer for login state and route
 test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
   assert.ok(html.includes('id="oc-support-launcher-route"'), "The floating Support launcher must have a dedicated capture-phase router");
   assert.ok(html.includes('launcher.addEventListener("click",async event=>{'), "The launcher must route through one click listener");
+  assert.ok(html.includes('window.ocPendingPage="support";'), "The launcher must preserve Support as the requested route while Firebase/KYC startup is still resolving");
   assert.ok(html.includes('launcher.dataset.ocRouteBound="true"'), "The launcher route must be installed only once");
   assert.ok(html.includes('route("support");return;'), "The floating launcher must navigate to the Support page");
   assert.ok(html.includes("support-chat.js?v=20261204-support-original-5"), "The support module cache must be refreshed");
