@@ -6073,6 +6073,9 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
   event.preventDefault();
   event.stopPropagation();
   event.stopImmediatePropagation();
+  // Preserve the requested destination while Firebase/KYC startup is still resolving.
+  // openHomeAfterAuth() consumes this value after its asynchronous KYC check.
+  window.ocPendingPage="support";
   window.ocCloseOnchainBots?.();
   try{if(window.ocAuthReady)await window.ocAuthReady;}catch(error){console.warn("Support launcher auth readiness:",error);}
   const route=window.__ocNavigatePage;
