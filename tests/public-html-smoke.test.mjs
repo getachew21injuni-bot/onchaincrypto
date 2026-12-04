@@ -252,8 +252,8 @@ test("Support navigation intent survives the asynchronous Firebase/KYC startup r
 });
 
 test("customer support opens directly into one persistent agent conversation", () => {
-  assert.ok(html.includes('if(page==="support"){window.ocCloseOnchainBots?.();showPage("support");return;}'), "The Support navigation item must open the dedicated Support page, not the chat welcome screen");
-  assert.ok(html.includes('if(action==="contact"){window.ocCloseOnchainBots?.();showPage("support");return}'), "The Contact Support action must route to the dedicated Support page");
+  assert.ok(html.includes('const route=window.__ocNavigatePage;if(typeof route==="function")route(page);'), "The Support navigation item must use the dedicated page router, not the chat welcome screen");
+  assert.ok(html.includes('if(typeof window.__ocNavigatePage==="function")window.__ocNavigatePage("support");else showPage("support");return}'), "The Contact Support action must route to the dedicated Support page");
 
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
