@@ -12868,5 +12868,71 @@ html:not(.oc-light-theme) body main #page-home .oc-home-roadmap .oc-visitor-prod
 }
 </style>
 
+
+<style id="oc-home-dark-gold-force-override-20261204">
+/* Hard override for the signed-in Home dashboard. Deliberately independent
+   of theme classes and ancestor layout so legacy inline styles cannot win. */
+#page-home { color:#eaecef!important; color-scheme:dark!important; }
+#page-home > .panel,
+#page-home section.panel,
+#page-home .cards > .card,
+#page-home .table-wrap,
+#page-home #homeActivePairs,
+#page-home #homeActivityHistoryRows {
+  background:#181a20!important;
+  background-image:linear-gradient(145deg,#1b1e24,#12151a)!important;
+  color:#eaecef!important;
+  border:1px solid #343a40!important;
+  border-radius:14px!important;
+  box-shadow:0 9px 26px rgba(0,0,0,.28)!important;
+}
+#page-home .quick-action-grid > button.quick-action {
+  min-height:108px!important;
+  display:flex!important;
+  background:#20242c!important;
+  background-image:linear-gradient(145deg,#242832,#171a20)!important;
+  color:#f5f5f5!important;
+  border:1px solid #66521c!important;
+  border-radius:13px!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28)!important;
+}
+#page-home .quick-action-grid > button.quick-action strong {color:#f5f5f5!important}
+#page-home .quick-action-grid > button.quick-action small {color:#a7adb5!important}
+#page-home .quick-action-grid > button.quick-action .action-icon {
+  display:grid!important;place-items:center!important;
+  width:40px!important;height:40px!important;border-radius:11px!important;
+  background:#292d35!important;border:1px solid currentColor!important;
+  box-shadow:none!important;
+}
+#page-home .quick-action-grid > button.quick-action[data-go="deposit"] .action-icon {color:#0ecb81!important;background:rgba(14,203,129,.14)!important}
+#page-home .quick-action-grid > button.quick-action[data-go="withdraw"] .action-icon {color:#f6465d!important;background:rgba(246,70,93,.14)!important}
+#page-home .quick-action-grid > button.quick-action[data-go="convert"] .action-icon {color:#b69cff!important;background:rgba(167,139,250,.14)!important}
+#page-home .quick-action-grid > button.quick-action[data-go="trade"]:not([data-gold-trade="true"]) .action-icon {color:#5aa6ff!important;background:rgba(40,120,238,.15)!important}
+#page-home .quick-action-grid > button.quick-action[data-gold-trade="true"] .action-icon,
+#page-home .quick-action-grid > button.quick-action[data-go="markets"] .action-icon {color:#f0b90b!important;background:rgba(240,185,11,.15)!important}
+#page-home .quick-action-grid > button.quick-action[data-go="history"] .action-icon {color:#a7adb5!important;background:rgba(132,142,156,.14)!important}
+#page-home .quick-action-grid > button.quick-action[data-go="wallet"] .action-icon {color:#35c9c0!important;background:rgba(53,201,192,.14)!important}
+#page-home .quick-action-grid > button.quick-action[data-go="copytrading"] .action-icon {color:#c4a6ff!important;background:rgba(167,139,250,.14)!important}
+#page-home .quick-action-grid > button.quick-action:hover {border-color:#f0b90b!important;filter:brightness(1.08)!important}
+#page-home .section-head h2,
+#page-home .page-title h1,
+#page-home .big,
+#page-home strong,
+#page-home label {color:#f1f3f5!important}
+#page-home .muted,
+#page-home .tiny,
+#page-home .label,
+#page-home small {color:#a7adb5!important}
+#page-home table,
+#page-home thead,
+#page-home tbody,
+#page-home tr,
+#page-home td,
+#page-home th {background-color:transparent!important;color:#eaecef!important;border-color:#343a40!important}
+#page-home input,
+#page-home select,
+#page-home textarea {background:#11151b!important;color:#f5f5f5!important;border-color:#343a40!important}
+</style>
+
 </body>
 </html>
