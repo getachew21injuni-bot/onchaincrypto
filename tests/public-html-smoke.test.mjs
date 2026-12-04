@@ -175,7 +175,13 @@ test("OnChainSpro uses one authoritative auth observer for login state and route
   assert.ok(html.includes("const guest=window.ocLoggedOut===true&&!authenticatedUser;"), "The central router must enforce the private-page sign-in rule");
 });
 
-test("Support menu and support links always route to the dedicated Support page", () => {
+test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
+  assert.ok(html.includes('id="oc-support-launcher-route"'), "The floating Support launcher must have a dedicated capture-phase router");
+  assert.ok(html.includes('launcher.addEventListener("click",async event=>{'), "The launcher must route through one click listener");
+  assert.ok(html.includes('launcher.dataset.ocRouteBound="true"'), "The launcher route must be installed only once");
+  assert.ok(html.includes('route("support");return;'), "The floating launcher must navigate to the Support page");
+  assert.ok(html.includes("support-chat.js?v=20261204-support-original-5"), "The support module cache must be refreshed");
+  assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The support module must not overwrite the page launcher route");
   assert.ok(html.includes('event.stopImmediatePropagation();const page=String(btn.dataset.menuPage||"").trim().toLowerCase();'), "Support menu navigation must prevent competing click handlers from changing the destination");
   assert.ok(html.includes('const route=window.__ocNavigatePage;if(typeof route==="function")route(page);'), "Support menu navigation must use the authoritative page router after Firebase auth is ready");
   assert.ok(html.includes('window.__ocNavigatePage("support")'), "Support links must open the dedicated Support page instead of opening the assistant home view");
