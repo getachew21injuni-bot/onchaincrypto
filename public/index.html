@@ -3815,7 +3815,7 @@ async function openHomeAfterAuth() {
   } else if (typeof window.showPage === "function") {
     window.showPage(destinationPage);
   }
-  if(gate.status==="error")ocRenderKycGateError(gate.error);
+  if(gate.status==="error"||gate.status==="unknown")ocRenderKycGateError(gate.error||new Error("Unsupported KYC status; contact support"));
   if (typeof window.refreshProfileAccountInfo === "function") {
     try { window.refreshProfileAccountInfo(); } catch (_) {}
   }
@@ -4948,8 +4948,8 @@ function navigate(page, opts={}){
             if(result.allowed)navigate(requestedPage,{noStack:true});
             else if(result.status==="error")ocRenderKycGateError(result.error);
           });
-        }else if(state==="error"){
-          queueMicrotask(()=>ocRenderKycGateError(window.__ocKycGateError));
+        }else if(state==="error"||state==="unknown"){
+          queueMicrotask(()=>ocRenderKycGateError(new Error(window.__ocKycGateError||"Unsupported KYC status; contact support")));
         }
       }
     }
@@ -9055,6 +9055,7 @@ if(kyc){
       status.textContent="Uploading your identity documents securely…";
       await submitKycDetails(data);
       status.textContent="Submitted successfully. Your verification is waiting for admin review.";form.hidden=true;
+      window.__ocNavigatePage?.("home",{noStack:true});
     }catch(err){
       const code=err?.code||err?.message||"unknown-error";
       const messages={
@@ -9062,7 +9063,8 @@ if(kyc){
         "kyc-already-approved":"Your identity verification is already approved. Contact support if your details need correction.",
         "kyc-already-pending":"Your documents have already been submitted and are waiting for admin review.",
         "permission-denied":"The database denied this submission. Check that the latest Firestore rules are deployed.",
-        "unavailable":"Connection problem. Check your internet connection and try again."
+        "unavailable":"Connection problem. Check your internet connection and try again.",
+        "kyc-status-unavailable":"We could not confirm your current KYC status from the server. Please retry when your connection is stable."
       };
       status.textContent=messages[code]||("Submission failed: "+code+". Please retry. If it continues, send this exact message to support.");
     }finally{
