@@ -11,8 +11,14 @@ function addHelpBubble(text,kind="assistant",source=""){
 async function askOnchain(question){
  const q=String(question||"").trim();if(!q||!log)return;
  if(typeof window.onchainAskSupport!=="function"){
-  addHelpBubble("AI support is still connecting. Please try again shortly or choose Talk to an agent.","assistant");
-  if(status)status.textContent="AI service is connecting. Please try again.";
+  if(status)status.textContent="Connecting to AI support…";
+  for(let attempt=0;attempt<80&&typeof window.onchainAskSupport!=="function";attempt++){
+   await new Promise(resolve=>setTimeout(resolve,100));
+  }
+ }
+ if(typeof window.onchainAskSupport!=="function"){
+  addHelpBubble("The support assistant did not finish loading. Please refresh the page and try again, or choose Talk to an agent.","assistant");
+  if(status)status.textContent="AI support could not load. Please refresh the page.";
   return;
  }
  addHelpBubble(q,"user");if(send)send.disabled=true;if(input)input.disabled=true;
