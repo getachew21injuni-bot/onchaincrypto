@@ -78,6 +78,35 @@ const answers=[
 function botAnswer(q){const s=String(q||"").trim().toLowerCase();if(/^(hi|hello|hey|good morning|good afternoon|good evening|greetings)[!.\s]*$/.test(s))return "Welcome to Onchain! 👋 I can help with deposits, withdrawals, KYC, your wallet, markets and trading. Ask me anything or choose Talk to an agent for personal help.";for(const item of answers){if(item.keys.some(k=>s.includes(k)))return item.answer}return "I can help with Onchain accounts, deposits, withdrawals, KYC, Wallet, Markets, crypto, Gold and trading. Try asking in your own words, or choose Talk to an agent for personal support."}
 
 
+const SUPPORT_WALLET_API="https://onchainspro-wallet-api-v2.getachew21-inj-uni.workers.dev";
+async function loadSupportAccountContext(signedIn,token,message){
+ const topic=String(message||"").toLowerCase();
+ const needsWallet=/wallet|balance|holding|deposit|withdraw|withdrawal|transaction|history|trade|trading|order|profit|loss|account status|funds|available amount/.test(topic);
+ if(!needsWallet)return "";
+ const headers={Authorization:"Bearer "+token,"Content-Type":"application/json"};
+ const snapshot={source:"authenticated OnChainSpro wallet API",scope:"Read-only snapshot for the currently signed-in user. This is not permission to change balances or submit financial actions."};
+ try{
+  const response=await fetch(SUPPORT_WALLET_API+"/v1/wallet",{method:"GET",headers,cache:"no-store"});
+  if(response.ok){
+   const payload=await response.json(),wallet=payload.wallet||{};
+   const holdings=wallet.holdings&&typeof wallet.holdings==="object"&&!Array.isArray(wallet.holdings)?wallet.holdings:{};
+   snapshot.wallet={balanceUSDT:Number.isFinite(Number(wallet.balance))?Number(wallet.balance):null,holdings:Object.fromEntries(Object.entries(holdings).filter(([asset,value])=>/^[A-Z0-9]{2,12}$/.test(asset)&&Number.isFinite(Number(value))).slice(0,60).map(([asset,value])=>[asset,Number(value)])),lastUpdated:payload.updateTime||null};
+  }else snapshot.walletUnavailable=response.status===404?"No canonical wallet record was returned for this signed-in account.":"Wallet snapshot is temporarily unavailable (HTTP "+response.status+").";
+ }catch(error){snapshot.walletUnavailable="Wallet snapshot could not be reached. Do not guess the user's balance.";}
+ if(/trade|trading|order|profit|loss|history/.test(topic)){
+  try{
+   const response=await fetch(SUPPORT_WALLET_API+"/v1/trades",{method:"GET",headers,cache:"no-store"});
+   if(response.ok){
+    const payload=await response.json();
+    const safeTrade=t=>({symbol:String(t.symbol||""),direction:String(t.direction||t.side||""),status:String(t.status||""),amountUSDT:Number.isFinite(Number(t.amountUSDT))?Number(t.amountUSDT):null,entryPrice:Number.isFinite(Number(t.entryPrice))?Number(t.entryPrice):null,exitPrice:Number.isFinite(Number(t.exitPrice))?Number(t.exitPrice):null,pnlUSDT:Number.isFinite(Number(t.pnlUSDT))?Number(t.pnlUSDT):null,expiresAt:t.expiresAt||null,completedAt:t.completedAt||null});
+    snapshot.trades={active:(Array.isArray(payload.activeTrades)?payload.activeTrades:[]).slice(0,10).map(safeTrade),recent:(Array.isArray(payload.recentTrades)?payload.recentTrades:[]).slice(0,5).map(safeTrade)};
+   }else snapshot.tradesUnavailable="Trade records are temporarily unavailable (HTTP "+response.status+").";
+  }catch(error){snapshot.tradesUnavailable="Trade records could not be reached. Do not guess trade status or results.";}
+ }
+ snapshot.notAvailableThroughTheseEndpoints=["deposit request status","withdrawal request status","KYC review status","profile changes","submitting deposits or withdrawals","conversions or transfers"];
+ return JSON.stringify(snapshot);
+}
+
 window.onchainAskSupport=async function(question){
  const message=String(question||"").trim();
  if(!message)return {reply:"Please type a question.",source:"local"};
@@ -85,7 +114,9 @@ window.onchainAskSupport=async function(question){
   const signedIn=auth.currentUser;
   if(signedIn&&!signedIn.isAnonymous){
    const token=await signedIn.getIdToken();
-   const response=await fetch(AI_SUPPORT_ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message,history:aiHistory.slice(-8),context:"You are the OnChainSpro platform support assistant. Give practical, accurate step-by-step help about registration and login; profile and KYC identity verification; wallet balances and activity; crypto deposits and network/address/memo safety; withdrawals, fees and status; supported asset sending and internal transfers; conversion; buying and selling; trading tools and markets; notifications; account security; and contacting the admin support team. Explain where users should navigate in OnChainSpro. Do not invent enabled features, deposit addresses, supported networks, fees, transaction completion, account status, or admin actions. Tell users to check the live screen and contact an agent for account-specific checks. Never request passwords, one-time codes, private keys or recovery phrases."})});
+   const accountSnapshot=await loadSupportAccountContext(signedIn,token,message);
+   const supportInstructions="You are the OnChainSpro platform support assistant. Give practical, accurate step-by-step help about registration and login; profile and KYC identity verification; wallet balances and activity; crypto deposits and network/address/memo safety; withdrawals, fees and status; supported asset sending and internal transfers; conversion; buying and selling; trading tools and markets; notifications; account security; and contacting the admin support team. Explain where users should navigate in OnChainSpro. An authenticated, read-only account snapshot may be appended below: use it only for the currently signed-in user's wallet and trade facts, distinguish unavailable data from zero, and never reveal internal identifiers. The wallet API currently exposes wallet reads and trade records only; it does not expose deposit/withdrawal request status, KYC status, or permission to perform account actions. Do not claim to have submitted or completed a deposit, withdrawal, conversion, transfer, trade, balance change, or profile/KYC action. Do not invent enabled features, deposit addresses, supported networks, fees, transaction completion, account status, or admin actions. Direct users to the platform's existing authenticated screen for supported actions and require their review/confirmation there. Tell users to contact an agent for account-specific checks. Never request passwords, one-time codes, private keys or recovery phrases.";
+   const response=await fetch(AI_SUPPORT_ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message,history:aiHistory.slice(-8),context:supportInstructions+(accountSnapshot?"\\n\\nVerified read-only account snapshot (JSON): "+accountSnapshot:"")})});
    const payload=await response.json().catch(()=>({}));
    const replyText=String(payload.reply||payload.answer||payload.response||payload.choices?.[0]?.message?.content||"").trim();
    if(response.ok&&replyText){aiHistory.push({role:"user",content:message},{role:"assistant",content:replyText});return {reply:replyText,source:"ai"};}
