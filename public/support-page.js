@@ -35,4 +35,46 @@ document.querySelectorAll("[data-help-question]").forEach(button=>button.addEven
  @media(max-width:600px){#page-support{padding-left:12px;padding-right:12px}#page-support .page-title{align-items:flex-start;gap:8px}#page-support .page-title h1{font-size:26px}.oc-help-ai-form{gap:6px}.oc-help-ai-form button{padding:9px 13px}.oc-help-ai-log{max-height:240px}}
  `;
  document.head.append(style);
+
+ const modalStyle=document.createElement("style");
+ modalStyle.id="oc-support-modal-styles";
+ modalStyle.textContent=`
+ #page-support:not(.hidden){position:fixed!important;inset:0!important;z-index:2147483000!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:14px!important;background:rgba(2,8,18,.78)!important;backdrop-filter:blur(5px);overflow:hidden!important}
+ #page-support:not(.hidden)>.oc-support-dialog{display:block!important;position:relative;box-sizing:border-box;width:min(660px,calc(100vw - 28px));max-height:min(86dvh,820px);overflow-y:auto;overscroll-behavior:contain;border:1px solid rgba(65,137,181,.65);border-radius:19px;background:linear-gradient(155deg,#0b1b2d,#061221 72%);box-shadow:0 24px 80px rgba(0,0,0,.62);padding:0 16px 18px;scrollbar-width:thin;scrollbar-color:#31516b transparent}
+ #oc-support-dialog>.page-title{display:none!important}
+ .oc-support-dialog-top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 -16px 12px;padding:14px 16px 12px;border-bottom:1px solid rgba(65,137,181,.35);background:#0b1b2d;border-radius:19px 19px 0 0}
+ .oc-support-dialog-top h1{margin:2px 0 1px;font-size:22px;line-height:1.2;color:#f4f8ff}.oc-support-dialog-top p{margin:0;color:#a9bfd2;font-size:12px}.oc-support-dialog-kicker{font-size:9px;letter-spacing:.14em;font-weight:850;color:#59d8f2}
+ .oc-support-dialog-close{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border:1px solid #355571;border-radius:50%;background:#102941;color:#fff;font-size:27px;line-height:1;cursor:pointer}
+ #page-support .oc-help-ai,#page-support .oc-help-faq{margin:10px 0 12px;padding:13px;border-radius:14px}
+ #page-support .oc-help-ai-heading h2{font-size:19px}
+ #page-support .oc-help-ai-log{max-height:125px;margin:9px 0;padding:9px}
+ #page-support .oc-help-prompts{gap:6px;margin:7px 0}
+ #page-support .oc-help-prompts button{min-height:35px;padding:6px 8px;font-size:12px}
+ #page-support .oc-help-ai-form input,#page-support .oc-help-ai-form button{min-height:42px}
+ #page-support .oc-help-ai-status{font-size:11px;margin:8px 0 0}
+ #page-support #support-ticket-section{padding:13px!important;margin:10px 0!important}
+ #page-support #support-ticket-section h2{font-size:17px}
+ body:has(#page-support:not(.hidden)){overflow:hidden!important}
+ @media(max-width:600px){
+ #page-support:not(.hidden){padding:9px!important}
+ #page-support:not(.hidden)>.oc-support-dialog{width:calc(100vw - 18px);max-height:calc(100dvh - 18px - env(safe-area-inset-bottom));padding:0 11px 13px;border-radius:16px}
+ .oc-support-dialog-top{margin:0 -11px 9px;padding:11px 12px 10px;border-radius:16px 16px 0 0}
+ .oc-support-dialog-top h1{font-size:20px}.oc-support-dialog-close{width:36px;height:36px;flex-basis:36px}
+ #page-support .oc-help-ai,#page-support .oc-help-faq{padding:10px;margin:8px 0}
+ #page-support .oc-help-ai-log{max-height:105px;margin:7px 0;padding:8px}
+ #page-support .oc-help-prompts button{min-height:34px;font-size:11px}
+ #page-support .oc-help-ai-form{gap:6px}
+ #page-support .oc-help-ai-form input{font-size:16px;min-width:0}
+ #page-support .oc-help-ai-form button{padding:8px 12px}
+ }`;
+ document.head.append(modalStyle);
+ const section=byId("page-support"),close=byId("oc-support-dialog-close");
+ const closeSupport=()=>{
+  const destination=window.__ocSupportReturnPage||"home";
+  if(typeof window.__ocNavigatePage==="function")window.__ocNavigatePage(destination,{noStack:true});
+  else if(typeof window.showPage==="function")window.showPage(destination);
+ };
+ close?.addEventListener("click",closeSupport);
+ section?.addEventListener("click",event=>{if(event.target===section)closeSupport();});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&section&&!section.classList.contains("hidden"))closeSupport();});
 })();
