@@ -205,15 +205,52 @@ document.head.append(modalStyle);
   const tab=event.target.closest("#page-support #oc-support-agent-tab, #page-support #oc-support-ai-tab");
   if(!tab)return;
   event.preventDefault();
+  const aiPanel=byId("oc-support-mini"),agentChat=byId("oc-chat");
   if(tab.id==="oc-support-agent-tab"){
    agentTab?.classList.add("active");agentTab?.setAttribute("aria-selected","true");
    aiTab?.classList.remove("active");aiTab?.setAttribute("aria-selected","false");
-   closeSupport();
-   if(typeof window.openOnchainSupport==="function")window.openOnchainSupport();
-   else if(status)status.textContent="Agent chat is loading. Please try again in a moment.";
+   if(!agentChat||typeof window.openOnchainSupport!=="function"){
+    if(status)status.textContent="Live agent chat is loading. Please refresh and try again.";
+    return;
+   }
+   // Reuse the existing Firestore live-chat widget inside this same support dialog.
+   // No page navigation, duplicate support form, or second launcher is opened.
+   if(agentChat.parentElement!==byId("oc-support-dialog"))byId("oc-support-dialog").append(agentChat);
+   aiPanel?.setAttribute("hidden","");
+   agentChat.style.setProperty("display","flex","important");
+   agentChat.style.setProperty("position","relative","important");
+   agentChat.style.setProperty("inset","auto","important");
+   agentChat.style.setProperty("right","auto","important");
+   agentChat.style.setProperty("bottom","auto","important");
+   agentChat.style.setProperty("width","100%","important");
+   agentChat.style.setProperty("height","min(440px,55dvh)","important");
+   agentChat.style.setProperty("max-height","none","important");
+   agentChat.style.setProperty("min-height","260px","important");
+   agentChat.style.setProperty("z-index","1","important");
+   window.openOnchainSupport();
+   const agentMode=agentChat.querySelector("#oc-talk-agent-send");
+   if(agentMode)agentMode.click();
+   const liveClose=agentChat.querySelector("#oc-x");
+   if(liveClose&&!liveClose.dataset.returnToAiBound){
+    liveClose.dataset.returnToAiBound="1";
+    liveClose.addEventListener("click",()=>{
+     agentChat.classList.remove("open");
+     agentChat.style.setProperty("display","none","important");
+     aiPanel?.removeAttribute("hidden");
+     aiTab?.classList.add("active");aiTab?.setAttribute("aria-selected","true");
+     agentTab?.classList.remove("active");agentTab?.setAttribute("aria-selected","false");
+    });
+   }
   }else{
    aiTab?.classList.add("active");aiTab?.setAttribute("aria-selected","true");
    agentTab?.classList.remove("active");agentTab?.setAttribute("aria-selected","false");
+   if(agentChat){
+    agentChat.classList.remove("open");
+    agentChat.style.setProperty("display","none","important");
+    agentChat.style.removeProperty("position");
+    agentChat.style.removeProperty("height");
+   }
+   aiPanel?.removeAttribute("hidden");
    byId("oc-help-ai-input")?.focus();
   }
  });
