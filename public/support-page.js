@@ -9,7 +9,12 @@ function addHelpBubble(text,kind="assistant",source=""){
  log.append(bubble);log.scrollTop=log.scrollHeight;
 }
 async function askOnchain(question){
- const q=String(question||"").trim();if(!q||!log||!window.onchainAskSupport)return;
+ const q=String(question||"").trim();if(!q||!log)return;
+ if(typeof window.onchainAskSupport!=="function"){
+  addHelpBubble("AI support is still connecting. Please try again shortly or choose Talk to an agent.","assistant");
+  if(status)status.textContent="AI service is connecting. Please try again.";
+  return;
+ }
  addHelpBubble(q,"user");if(send)send.disabled=true;if(input)input.disabled=true;
  if(status)status.textContent="Preparing your answer…";
  try{
@@ -26,7 +31,11 @@ form?.addEventListener("submit",event=>{
  if(!question){if(status)status.textContent="Type a question or choose one of the topics above.";input?.focus();return;}
  askOnchain(question);
 });
-document.querySelectorAll("[data-help-question]").forEach(button=>button.addEventListener("click",()=>askOnchain(button.dataset.helpQuestion)));
+// Quick-topic clicks are delegated so they keep working after page rerenders.
+document.addEventListener("click",event=>{
+ const button=event.target.closest("#page-support [data-help-question]");
+ if(button){event.preventDefault();event.stopPropagation();askOnchain(button.dataset.helpQuestion);return;}
+});
 (function installSupportMobileStyles(){
  if(byId("oc-support-page-mobile-styles"))return;
  const style=document.createElement("style");style.id="oc-support-page-mobile-styles";
@@ -120,7 +129,7 @@ document.head.append(modalStyle);
    pointer-events:none!important;z-index:2147483646!important;
  }
  #page-support:not(.hidden)>#oc-support-dialog{
-   display:flex!important;flex-direction:column!important;position:absolute!important;
+   display:flex!important;flex-direction:column!important;position:fixed!important;
    right:18px!important;left:auto!important;top:auto!important;
    bottom:calc(154px + env(safe-area-inset-bottom))!important;
    box-sizing:border-box!important;width:min(440px,calc(100vw - 36px))!important;
@@ -175,16 +184,32 @@ document.head.append(modalStyle);
  };
  close?.addEventListener("click",closeSupport);
  const agentTab=byId("oc-support-agent-tab"),aiTab=byId("oc-support-ai-tab");
- agentTab?.addEventListener("click",()=>{
-  agentTab.classList.add("active");agentTab.setAttribute("aria-selected","true");
-  aiTab?.classList.remove("active");aiTab?.setAttribute("aria-selected","false");
-  closeSupport();
-  if(typeof window.openOnchainSupport==="function")window.openOnchainSupport();
- });
- aiTab?.addEventListener("click",()=>{
-  aiTab.classList.add("active");aiTab.setAttribute("aria-selected","true");
-  agentTab?.classList.remove("active");agentTab?.setAttribute("aria-selected","false");
-  byId("oc-help-ai-input")?.focus();
+ // Keep the popup attached to the floating headphone launcher at every viewport size.
+ const dialog=byId("oc-support-dialog"),launcher=byId("oc-support-button");
+ const positionSupport=()=>{
+  if(!dialog||!launcher)return;
+  const r=launcher.getBoundingClientRect();
+  dialog.style.setProperty("right",Math.max(8,window.innerWidth-r.right)+"px","important");
+  dialog.style.setProperty("bottom",Math.max(8,window.innerHeight-r.top)+"px","important");
+ };
+ positionSupport();
+ window.addEventListener("resize",positionSupport,{passive:true});
+ window.addEventListener("orientationchange",positionSupport,{passive:true});
+ document.addEventListener("click",event=>{
+  const tab=event.target.closest("#page-support #oc-support-agent-tab, #page-support #oc-support-ai-tab");
+  if(!tab)return;
+  event.preventDefault();
+  if(tab.id==="oc-support-agent-tab"){
+   agentTab?.classList.add("active");agentTab?.setAttribute("aria-selected","true");
+   aiTab?.classList.remove("active");aiTab?.setAttribute("aria-selected","false");
+   closeSupport();
+   if(typeof window.openOnchainSupport==="function")window.openOnchainSupport();
+   else if(status)status.textContent="Agent chat is loading. Please try again in a moment.";
+  }else{
+   aiTab?.classList.add("active");aiTab?.setAttribute("aria-selected","true");
+   agentTab?.classList.remove("active");agentTab?.setAttribute("aria-selected","false");
+   byId("oc-help-ai-input")?.focus();
+  }
  });
  section?.addEventListener("click",event=>{if(event.target===section)closeSupport();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&section&&!section.classList.contains("hidden"))closeSupport();});
