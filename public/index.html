@@ -2383,64 +2383,31 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
         <button id="oc-support-dialog-close" type="button" class="oc-support-dialog-close" aria-label="Close Support" title="Close Support">×</button>
       </div>
 
-    <div class="page-title"><div><h1>Support</h1><div class="muted">Send a support request or talk privately with an Onchain agent. Follow replies in your conversations and Notifications.</div></div><span class="tag">SUPPORT</span></div>
-<section class="panel oc-help-ai" aria-labelledby="oc-help-ai-title">
-  <div class="oc-help-ai-heading"><div><span class="oc-help-kicker">ONCHAIN ASSISTANT</span><h2 id="oc-help-ai-title">AI Support</h2><p class="muted">Ask a question and get instant help with using OnChainSpro.</p></div><span class="oc-help-spark" aria-hidden="true">✦</span></div>
-  <div id="oc-help-ai-log" class="oc-help-ai-log" role="log" aria-live="polite"><div class="oc-help-ai-bubble">Hello! I can help with deposits, withdrawals, verification, wallet, markets, trading and account security. What would you like to know?</div></div>
-  <div class="oc-help-prompts" aria-label="Suggested questions">
-    <button type="button" data-help-question="How do I deposit cryptocurrency?">Deposit</button>
-    <button type="button" data-help-question="How do I withdraw?">Withdraw</button>
-    <button type="button" data-help-question="How do I verify my account?">Verification</button>
-    <button type="button" data-help-question="How do I start trading?">Trading</button>
-  </div>
-  <form id="oc-help-ai-form" class="oc-help-ai-form">
-    <label class="sr-only" for="oc-help-ai-input">Ask OnChain Assistant</label>
-    <input id="oc-help-ai-input" maxlength="1000" autocomplete="off" placeholder="Type your question…" required>
-    <button id="oc-help-ai-send" type="submit">Send</button>
-  </form>
-  <p class="muted tiny" id="oc-help-ai-status">For personal account help, use Talk to an agent below. Never share passwords, one-time codes or recovery phrases.</p>
-</section>
-
-    <section class="panel" style="padding:16px;margin-bottom:16px">
-      <h2>Talk to an agent</h2>
-      <p class="muted">Open the Onchain Assistant, choose Talk to an agent, and send a private message to our support team. You can continue the conversation and receive notifications when Admin replies.</p>
-      <button id="oc-support-agent-entry" class="primary" type="button">Talk to an agent</button>
-    </section>
-    <section class="panel oc-help-faq" id="oc-support-faq">
-  <div class="section-head"><div><h2>Common questions</h2><p class="muted tiny">Quick answers to popular questions.</p></div><span class="tag">HELP CENTER</span></div>
-  <div class="oc-help-faq-list">
-    <details><summary>How do I create an account or sign in?</summary><p>Choose Sign Up to register or Login if you already have an account. If you cannot sign in, use the password reset option. Never share your password or one-time verification code.</p></details>
-    <details><summary>How do I deposit cryptocurrency?</summary><p>Open Wallet, choose Deposit, select an available asset and network, then copy the address shown. The sending and receiving networks must match exactly. Check the address, memo/tag and minimum before sending.</p></details>
-    <details><summary>How do I withdraw?</summary><p>Open Wallet and choose Withdraw if available. Select the asset and network, enter the destination and amount, then review the fee and details before submitting. Check the request status in your account.</p></details>
-    <details><summary>Where can I see my balance and transactions?</summary><p>Open Wallet to review your displayed balances and asset activity. If something looks incorrect, contact an agent with the relevant transaction reference. Never send private keys or recovery phrases.</p></details>
-    <details><summary>How do I complete identity verification?</summary><p>Open Profile or the verification section and follow the instructions shown there. Upload documents only through the official OnChainSpro platform and check your account for the verification status.</p></details>
-    <details><summary>How do I contact a real support agent?</summary><p>Use Talk to an agent to open the private support chat. You can also send the support request form below and follow replies in your account.</p></details>
-  </div>
-</section>
-<section class="panel form-panel" id="support-ticket-section">
-      <h2>Send a support request</h2>
-      <p class="muted">Send a private message to the Onchain team. Replies stay in your account.</p>
-      <label for="supportTopic">What do you need help with?</label>
-      <select id="supportTopic" class="field">
-        <option>Account registration</option><option>Sign-in problem</option><option>Verification problem</option><option>Password reset</option><option>Deposit or withdrawal</option><option>Trade or market issue</option><option>Website issue</option><option>Other question</option>
-      </select>
-      <label for="supportSubject">Subject</label>
-      <input id="supportSubject" class="field" maxlength="120" placeholder="Briefly describe the problem">
-      <label for="supportDetails">Message</label>
-      <textarea id="supportDetails" class="field" rows="5" maxlength="3000" placeholder="Describe what happened. Do not include your password, verification code, private key or recovery phrase."></textarea>
-      <button class="primary full" id="sendSupportEmail" type="button">Send message</button>
-      <p id="supportMessage" class="muted tiny" aria-live="polite">Sign in to send a private support request and view replies.</p>
-      <div id="ocMySupportTickets" style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px">
-        <div class="section-head"><h2>My support conversations</h2><span class="muted tiny">Private inbox</span></div>
-        <div id="ocMySupportTicketList" class="muted tiny">Sign in to view your support conversations.</div>
-        <div id="ocMySupportConversation" class="panel" style="padding:12px;margin-top:12px">
-          <p class="muted tiny">Select a conversation to read replies.</p>
-        </div>
-        <label for="ocSupportReplyText">Reply to support</label>
-        <textarea id="ocSupportReplyText" class="field" rows="3" maxlength="3000" placeholder="Write a reply. Never include passwords, codes or wallet recovery phrases."></textarea>
-        <button id="ocSupportReplySend" class="secondary full" type="button">Send reply</button>
-        <p id="ocSupportReplyStatus" class="muted tiny" aria-live="polite"></p>
+    <div class="oc-support-intro"><div><span class="oc-support-eyebrow">ONCHAINSPro SUPPORT</span><h2>How can we help?</h2><p>Choose the help you need. Our assistant can guide you through platform features, or contact the support team privately.</p></div></div>
+    <section class="panel oc-help-ai" aria-labelledby="oc-help-ai-title">
+      <div class="oc-help-ai-heading"><div><span class="oc-help-kicker">ONCHAIN ASSISTANT</span><h2 id="oc-help-ai-title">AI Assistant</h2><p class="muted">Get guidance for deposits, withdrawals, KYC, wallet, trading, buying, selling, sending and converting crypto.</p></div><span class="oc-help-spark" aria-hidden="true">✦</span></div>
+      <div id="oc-help-ai-log" class="oc-help-ai-log" role="log" aria-live="polite"><div class="oc-help-ai-bubble">Hello! I’m your OnChainSpro assistant. Ask me about any platform feature, including deposits, withdrawals, identity verification, buying and selling, sending, converting, wallet balances or account security.</div></div>
+      <div class="oc-help-prompts" aria-label="Platform help topics">
+        <button type="button" data-help-question="How do I deposit crypto and choose the correct network?">Deposit</button><button type="button" data-help-question="How do I withdraw cryptocurrency safely?">Withdraw</button><button type="button" data-help-question="How do I complete KYC identity verification?">KYC</button><button type="button" data-help-question="How do I buy or sell crypto on OnChainSpro?">Buy / Sell</button><button type="button" data-help-question="How do I convert one crypto asset to another?">Convert</button><button type="button" data-help-question="How do I send crypto to another wallet?">Send</button><button type="button" data-help-question="How do I check my wallet balance and transaction history?">Wallet</button><button type="button" data-help-question="How do I use markets and trading tools?">Markets / Trade</button>
       </div>
+      <form id="oc-help-ai-form" class="oc-help-ai-form"><label class="sr-only" for="oc-help-ai-input">Ask OnChain Assistant</label><input id="oc-help-ai-input" maxlength="1000" autocomplete="off" placeholder="Ask anything about OnChainSpro…" required><button id="oc-help-ai-send" type="submit">Send</button></form>
+      <p class="muted tiny" id="oc-help-ai-status">For account-specific questions, choose Talk to an agent. Never share passwords, one-time codes or recovery phrases.</p>
+    </section>
+    <section class="oc-support-contact-grid" aria-label="Contact support">
+      <article class="panel oc-support-contact-card"><span class="oc-support-card-icon" aria-hidden="true">♧</span><div><h2>Talk to an agent</h2><p class="muted">Start a private chat with the OnChainSpro support team. Admin replies appear in your conversation.</p></div><button id="oc-support-agent-entry" class="primary" type="button">Open live support chat</button></article>
+      <article class="panel oc-support-contact-card"><span class="oc-support-card-icon" aria-hidden="true">✉</span><div><h2>Send a message</h2><p class="muted">Send a private support request if you prefer to explain the issue in writing.</p></div><button id="oc-support-send-entry" class="secondary" type="button">Write to support</button></article>
+    </section>
+    <section class="panel oc-support-services" aria-labelledby="oc-support-services-title"><div class="section-head"><div><h2 id="oc-support-services-title">Platform services</h2><p class="muted tiny">Open the feature you need. The assistant can explain each service.</p></div></div>
+      <div class="oc-support-service-grid">
+        <button type="button" data-support-page="deposit"><span>↓</span><b>Deposit</b><small>Add crypto to your account</small></button><button type="button" data-support-page="withdraw"><span>↑</span><b>Withdraw</b><small>Withdraw supported assets</small></button><button type="button" data-support-page="profile"><span>✓</span><b>KYC verification</b><small>Verify your identity</small></button><button type="button" data-support-page="trade"><span>↗</span><b>Trade</b><small>Buy and sell assets</small></button><button type="button" data-support-page="convert"><span>⇄</span><b>Convert</b><small>Exchange supported assets</small></button><button type="button" data-support-page="transfer"><span>➤</span><b>Send / Transfer</b><small>Move assets where available</small></button><button type="button" data-support-page="wallet"><span>▱</span><b>Wallet</b><small>Balances and activity</small></button><button type="button" data-support-page="markets"><span>⌁</span><b>Markets</b><small>Explore prices and assets</small></button>
+      </div>
+    </section>
+    <section class="panel form-panel" id="support-ticket-section"><h2>Send a support request</h2><p class="muted">Describe the issue and our team can reply privately in your account.</p>
+      <label for="supportTopic">What do you need help with?</label><select id="supportTopic" class="field"><option>Account registration</option><option>Sign-in problem</option><option>Verification problem</option><option>Password reset</option><option>Deposit or withdrawal</option><option>Trade or market issue</option><option>Send or convert issue</option><option>Wallet or transaction issue</option><option>Website issue</option><option>Other question</option></select>
+      <label for="supportSubject">Subject</label><input id="supportSubject" class="field" maxlength="120" placeholder="Briefly describe the problem">
+      <label for="supportDetails">Message</label><textarea id="supportDetails" class="field" rows="4" maxlength="3000" placeholder="Describe what happened. Do not include your password, verification code, private key or recovery phrase."></textarea>
+      <button class="primary full" id="sendSupportEmail" type="button">Send message</button><p id="supportMessage" class="muted tiny" aria-live="polite">Sign in to send a private support request and view replies.</p>
+      <details id="oc-support-history" class="oc-support-history"><summary><span>My messages and replies</span><small>Private inbox · Tap to view conversation history</small></summary><div id="ocMySupportTickets"><div class="section-head"><h3>Support conversations</h3><span class="muted tiny">Private inbox</span></div><div id="ocMySupportTicketList" class="muted tiny">Sign in to view your support conversations.</div><div id="ocMySupportConversation" class="panel" style="padding:12px;margin-top:12px"><p class="muted tiny">Select a conversation to read replies.</p></div><label for="ocSupportReplyText">Reply to support</label><textarea id="ocSupportReplyText" class="field" rows="3" maxlength="3000" placeholder="Write a reply. Never include passwords, codes or wallet recovery phrases."></textarea><button id="ocSupportReplySend" class="secondary full" type="button">Send reply</button><p id="ocSupportReplyStatus" class="muted tiny" aria-live="polite"></p></div></details>
     </section>
 
     </div>
@@ -6129,7 +6096,7 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
  },true);
 })();
 </script><script type="module" src="./support-chat.js?v=20261205-support-mobile-1"></script>
-<script type="module" src="./support-page.js?v=20261205-compact-modal-2"></script>\n
+<script type="module" src="./support-page.js?v=20261205-support-services-3"></script>\n
 <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-market-overview.js"></script>
 <script id="oc-public-market-experience-script">
 (function(){

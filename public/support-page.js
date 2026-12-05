@@ -67,7 +67,23 @@ document.querySelectorAll("[data-help-question]").forEach(button=>button.addEven
  #page-support .oc-help-ai-form input{font-size:16px;min-width:0}
  #page-support .oc-help-ai-form button{padding:8px 12px}
  }`;
- document.head.append(modalStyle);
+ modalStyle.textContent+=`
+ .oc-support-intro{padding:2px 3px 8px}.oc-support-eyebrow{font-size:10px;letter-spacing:.16em;font-weight:850;color:#59d8f2}.oc-support-intro h2{margin:4px 0;font-size:23px;color:#f4f8ff}.oc-support-intro p{margin:0;color:#a9bfd2;font-size:13px;line-height:1.5;max-width:580px}
+ #page-support .oc-help-ai{margin:8px 0 12px;padding:14px;border-radius:15px}#page-support .oc-help-ai-heading h2{font-size:20px}#page-support .oc-help-ai-heading p{font-size:12px;line-height:1.45}#page-support .oc-help-ai-log{max-height:112px;margin:9px 0;padding:9px}
+ #page-support .oc-help-prompts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}#page-support .oc-help-prompts button{min-height:33px;padding:6px;font-size:11px}
+ #page-support .oc-support-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}#page-support .oc-support-contact-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:13px;margin:0;border:1px solid rgba(65,137,181,.38);background:linear-gradient(145deg,#0d2136,#081727)}
+ #page-support .oc-support-contact-card h2{font-size:16px;margin:0 0 4px;color:#f4f8ff}#page-support .oc-support-contact-card p{font-size:12px;line-height:1.45;margin:0}#page-support .oc-support-contact-card button{width:100%;min-height:39px;margin-top:auto}
+ #page-support .oc-support-card-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#143451;color:#f2ce7b;font-size:20px}
+ #page-support .oc-support-services{padding:13px;margin:10px 0}#page-support .oc-support-services h2{font-size:17px;margin:0}#page-support .oc-support-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ #page-support .oc-support-service-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;min-height:78px;padding:9px;border:1px solid #29445e;border-radius:11px;background:#0b1b2d;color:#eaf4ff;text-align:left;cursor:pointer}
+ #page-support .oc-support-service-grid button>span{font-size:17px;color:#f0c65c}#page-support .oc-support-service-grid button b{font-size:11px}#page-support .oc-support-service-grid button small{font-size:9px;line-height:1.3;color:#9db2c7}
+ #page-support .oc-support-service-grid button:focus-visible,#page-support .oc-support-service-grid button:hover{border-color:#f0c65c;outline:none}
+ #page-support #support-ticket-section{padding:14px!important;margin:10px 0!important}#page-support #support-ticket-section h2{font-size:17px}
+ #page-support .oc-support-history{margin-top:14px;border-top:1px solid rgba(65,137,181,.3);padding-top:11px}#page-support .oc-support-history>summary{display:flex;flex-direction:column;gap:3px;padding:9px 10px;border:1px solid #29445e;border-radius:10px;background:#0b1b2d;cursor:pointer;list-style:none}
+ #page-support .oc-support-history>summary::-webkit-details-marker{display:none}#page-support .oc-support-history>summary span{font-size:13px;font-weight:800;color:#eaf4ff}#page-support .oc-support-history>summary small{font-size:10px;color:#9db2c7}#page-support .oc-support-history[open]>summary{border-color:#a98742}#page-support #ocMySupportTickets{padding-top:10px}
+ @media(max-width:600px){#page-support .oc-support-intro h2{font-size:20px}#page-support .oc-help-prompts{grid-template-columns:repeat(2,minmax(0,1fr))}#page-support .oc-support-contact-grid{grid-template-columns:1fr}#page-support .oc-support-contact-card{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center}#page-support .oc-support-contact-card button{grid-column:1/-1}#page-support .oc-support-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#page-support .oc-support-service-grid button{min-height:72px}}
+`;
+document.head.append(modalStyle);
  const section=byId("page-support"),close=byId("oc-support-dialog-close");
  const closeSupport=()=>{
   const destination=window.__ocSupportReturnPage||"home";
@@ -75,6 +91,13 @@ document.querySelectorAll("[data-help-question]").forEach(button=>button.addEven
   else if(typeof window.showPage==="function")window.showPage(destination);
  };
  close?.addEventListener("click",closeSupport);
+ const sendEntry=byId("oc-support-send-entry"),ticketSection=byId("support-ticket-section");
+ sendEntry?.addEventListener("click",()=>ticketSection?.scrollIntoView({behavior:"smooth",block:"start"}));
+ document.querySelectorAll("[data-support-page]").forEach(button=>button.addEventListener("click",()=>{
+  const page=button.dataset.supportPage;if(!page)return;
+  if(typeof window.__ocNavigatePage==="function")window.__ocNavigatePage(page);
+  else if(typeof window.showPage==="function")window.showPage(page);
+ }));
  section?.addEventListener("click",event=>{if(event.target===section)closeSupport();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&section&&!section.classList.contains("hidden"))closeSupport();});
 })();

@@ -548,13 +548,14 @@ test("Firebase module initializes Firestore before publishing its shared helpers
   assert.ok(html.includes("submitDepositRequest: async payload => (await callCreateDepositRequest(payload)).data"), "Deposit creation must be exposed through the authenticated server callable, not a browser Firestore write");
 });
 
-test("OnChainSpro support page includes mobile AI help, common questions, and private agent handoff", () => {
+test("OnChainSpro Support includes AI, agent handoff, platform service shortcuts, and private conversations", () => {
   assert.ok(html.includes('id="oc-help-ai-form"'), "Support page must include an AI question form");
-  assert.ok(html.includes('id="oc-support-faq"'), "Support page must include common questions");
+  assert.ok(html.includes('class="panel oc-support-services"'), "Support must list real platform services");
+  assert.ok(!html.includes("Common questions"), "Generic FAQ section must be removed");
   assert.ok(html.includes('id="support-ticket-section"'), "Private support request form must remain available");
   assert.ok(html.includes('id="oc-support-agent-entry"'), "Talk to an agent handoff must remain available");
-  assert.ok(html.includes('src="./support-page.js?v=20261205-compact-modal-2"'), "Support page interaction module must load with compact modal styling");
-  assert.ok(html.includes('support-chat.js?v=20261205-support-mobile-1'), "Support assistant module cache must be refreshed");
+  assert.ok(html.includes('id="oc-support-history"'), "Conversation history must be collapsible");
+  assert.ok(html.includes('support-page.js?v=20261205-support-services-3'), "Support services interaction module must load");
 });
 
 test("Support page AI helper uses the existing authenticated assistant endpoint and safe fallback", () => {
@@ -568,4 +569,14 @@ test("Support page interaction module parses and binds only existing controls", 
   assert.ok(supportPage.includes('form?.addEventListener("submit"'), "AI question form must submit without navigating away");
   assert.ok(supportPage.includes('document.querySelectorAll("[data-help-question]")'), "Suggested questions must be interactive");
   assert.ok(supportPage.includes('window.onchainAskSupport(q)'), "The page must call the shared assistant module");
+});
+
+
+test("Support uses task-based platform services and compact private message history", () => {
+  for (const id of ["oc-support-agent-entry", "oc-support-send-entry", "oc-support-history", "ocMySupportTicketList", "ocMySupportConversation"]) assert.ok(html.includes('id="' + id + '"'), "Missing Support feature: " + id);
+  for (const page of ["deposit", "withdraw", "profile", "trade", "convert", "transfer", "wallet", "markets"]) assert.ok(html.includes('data-support-page="' + page + '"'), "Missing platform shortcut: " + page);
+  assert.ok(html.includes("<details id=\"oc-support-history\""), "Conversation history must be collapsed by default");
+  assert.ok(js.includes('sendEntry?.addEventListener("click"'), "Send a message must jump to the private request form");
+  assert.ok(js.includes('document.querySelectorAll("[data-support-page]")'), "Platform service shortcuts must navigate to their real pages");
+  assert.ok(supportChat.includes("You are the OnChainSpro platform support assistant"), "AI must receive OnChainSpro-specific service context");
 });
