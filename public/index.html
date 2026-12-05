@@ -2322,7 +2322,35 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
   </section>
 
   <section id="page-support" class="hidden">
-    <div class="page-title"><div><h1>Support</h1><div class="muted">Contact our support team.</div></div><span class="tag">SUPPORT</span></div><section class="panel" style="margin-bottom:16px;padding:16px"><h2>Chat with support</h2><p class="muted tiny">Send a private message to support.</p><button class="primary" type="button" data-oc-open-support>Open support chat</button></section>
+    <div class="page-title"><div><h1>Support</h1><div class="muted">Contact our support team.</div></div><span class="tag">SUPPORT</span></div>
+    <section class="panel oc-support-ai-card" id="ocSupportAiCard" aria-labelledby="ocSupportAiTitle">
+      <div class="oc-support-ai-head"><div><span class="oc-support-eyebrow">ONCHAIN ASSISTANT</span><h2 id="ocSupportAiTitle">AI Support</h2><p class="muted">Ask a question and get instant guidance about your account and the platform.</p></div><span class="oc-support-ai-mark" aria-hidden="true">✦</span></div>
+      <div id="ocSupportAiMessages" class="oc-support-ai-messages" role="log" aria-live="polite"><div class="oc-support-ai-bubble">Hello! I’m the OnChain Assistant. Ask me about your account, markets, trading, wallet, deposits, withdrawals or verification.</div></div>
+      <div class="oc-support-prompts" aria-label="Suggested questions">
+        <button type="button" data-oc-ai-prompt="How do I deposit?">Deposit</button>
+        <button type="button" data-oc-ai-prompt="How do I withdraw?">Withdraw</button>
+        <button type="button" data-oc-ai-prompt="How do I verify my account?">Verification</button>
+        <button type="button" data-oc-ai-prompt="How do I trade?">Trading</button>
+      </div>
+      <form id="ocSupportAiForm" class="oc-support-ai-compose">
+        <label class="sr-only" for="ocSupportAiInput">Ask OnChain Assistant</label>
+        <input id="ocSupportAiInput" type="text" maxlength="1000" autocomplete="off" placeholder="Type your question…" required>
+        <button id="ocSupportAiSend" type="submit">Send</button>
+      </form>
+      <p class="muted tiny" id="ocSupportAiNote">For account-specific help, choose Talk to an agent below. Never share passwords, one-time codes or recovery phrases.</p>
+      <button type="button" class="oc-support-agent-cta" data-oc-talk-agent>Talk to an agent <span aria-hidden="true">→</span></button>
+    </section>
+    <section class="panel oc-support-faq-card" id="ocSupportCommonQuestions">
+      <div class="section-head"><div><h2>Common questions</h2><p class="muted tiny">Quick answers to popular questions.</p></div><span class="tag">HELP CENTER</span></div>
+      <div class="oc-support-faq-list">
+        <details><summary>How do I create an account or sign in?</summary><p>Choose Sign Up to register with your email, or Login if you already have an account. If you cannot sign in, use the password reset option. Never share your password or verification code.</p></details>
+        <details><summary>How do I deposit cryptocurrency?</summary><p>Open Wallet, choose Deposit, select the asset and an available network, then carefully copy the displayed address. The sending network must match the selected receiving network. Check the address, memo/tag and minimum before sending.</p></details>
+        <details><summary>How do I withdraw?</summary><p>Open Wallet and choose Withdraw if available. Select the asset and network, enter the destination and amount, then review the fee and all details before submitting. Check the request status in your account.</p></details>
+        <details><summary>Where can I see my balance and transactions?</summary><p>Open Wallet to review your displayed balances, supported assets and transaction history. If something looks incorrect, contact an agent with the relevant transaction details—never send private keys or recovery phrases.</p></details>
+        <details><summary>How do I complete identity verification?</summary><p>Open your Profile or verification section and follow the instructions shown there. Upload documents only through the official OnChainSpro platform and check your account for the verification status.</p></details>
+        <details><summary>How do I contact a real support agent?</summary><p>Tap Talk to an agent and send a private support request. Sign in to keep the conversation in your account and receive replies there.</p></details>
+      </div>
+    </section><section class="panel" style="margin-bottom:16px;padding:16px"><h2>Chat with support</h2><p class="muted tiny">Send a private message to support.</p><button class="primary" type="button" data-oc-open-support>Open support chat</button></section>
     <section class="panel form-panel" id="ocDirectAdminMessageSection" style="margin-bottom:16px">
       <div class="section-head"><h2>✉ Message Admin Directly</h2><span class="tag">DIRECT SUPPORT</span></div>
       <p class="muted tiny">Send a message straight to the OnChainsPro support team. No account is required; include an email address so the team can reply.</p>
