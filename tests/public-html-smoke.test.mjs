@@ -567,6 +567,15 @@ test("Support page AI helper uses the existing authenticated assistant endpoint 
   assert.ok(supportChat.includes("return {reply:botAnswer(message),source:\"help\"}"), "Built-in help must remain available when the AI endpoint is unavailable");
 });
 
+test("Talk to an agent reuses the live chat inside the existing support dialog", () => {
+  assert.ok(supportPage.includes('byId("oc-chat")'), "Support page must reuse the existing live chat widget");
+  assert.ok(supportPage.includes('byId("oc-support-dialog").append(agentChat)'), "Live chat must stay inside the first support dialog");
+  assert.ok(supportPage.includes('window.openOnchainSupport()'), "Agent tab must open the live customer chat");
+  assert.ok(!supportPage.includes('closeSupport();\\n   if(typeof window.openOnchainSupport'), "Agent tab must not navigate to another support page first");
+  assert.ok(supportPage.includes('aiPanel?.setAttribute("hidden","")'), "AI panel must be hidden only while agent chat is selected");
+  assert.ok(supportPage.includes('aiPanel?.removeAttribute("hidden")'), "Switching back must restore the unchanged AI panel");
+});
+
 test("OnChainSpro AI support module parses and points to the shared Worker", () => {
   const browserModule = supportChat.replace(/^import.*$/gm, "");
   assert.doesNotThrow(() => new Script(browserModule, { filename: "public/support-chat.js" }), "Support chat module must parse before the browser can expose onchainAskSupport");
