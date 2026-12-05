@@ -19,7 +19,13 @@ async function askOnchain(question){
  }catch(error){addHelpBubble("Sorry, I could not answer that right now. Please use Talk to an agent below.","assistant");if(status)status.textContent="The assistant is temporarily unavailable.";}
  finally{if(send)send.disabled=false;if(input){input.disabled=false;input.value="";input.focus();}}
 }
-form?.addEventListener("submit",event=>{event.preventDefault();askOnchain(input?.value);});
+input?.removeAttribute("required");
+form?.addEventListener("submit",event=>{
+ event.preventDefault();
+ const question=String(input?.value||"").trim();
+ if(!question){if(status)status.textContent="Type a question or choose one of the topics above.";input?.focus();return;}
+ askOnchain(question);
+});
 document.querySelectorAll("[data-help-question]").forEach(button=>button.addEventListener("click",()=>askOnchain(button.dataset.helpQuestion)));
 (function installSupportMobileStyles(){
  if(byId("oc-support-page-mobile-styles"))return;
@@ -101,6 +107,66 @@ document.querySelectorAll("[data-help-question]").forEach(button=>button.addEven
  @media(max-width:600px){#page-support:not(.hidden)>.oc-support-dialog{max-height:calc(100dvh - 18px - env(safe-area-inset-bottom))}#page-support .oc-help-ai-log{min-height:120px;max-height:36dvh;padding:9px}#page-support .oc-support-topics{gap:5px;padding:8px}#page-support .oc-support-topics button{font-size:11px;min-height:34px}#page-support .oc-support-tabs button{font-size:12px}}
  `;
 document.head.append(modalStyle);
+
+ // Final docked-widget overrides: keep the support panel attached to its floating launcher.
+ const dockStyle=document.createElement("style");
+ dockStyle.id="oc-support-docked-active";
+ dockStyle.textContent=`
+ #page-support:not(.hidden){
+   display:block!important;position:fixed!important;inset:0!important;
+   width:100vw!important;height:100dvh!important;max-width:none!important;
+   margin:0!important;padding:0!important;overflow:visible!important;
+   background:transparent!important;backdrop-filter:none!important;
+   pointer-events:none!important;z-index:2147483646!important;
+ }
+ #page-support:not(.hidden)>#oc-support-dialog{
+   display:flex!important;flex-direction:column!important;position:absolute!important;
+   right:18px!important;left:auto!important;top:auto!important;
+   bottom:calc(154px + env(safe-area-inset-bottom))!important;
+   box-sizing:border-box!important;width:min(440px,calc(100vw - 36px))!important;
+   max-width:calc(100vw - 36px)!important;
+   max-height:min(680px,calc(100dvh - 174px - env(safe-area-inset-bottom)))!important;
+   margin:0!important;padding:0!important;overflow:hidden!important;
+   pointer-events:auto!important;border:1px solid #cbd5e1!important;
+   border-radius:18px!important;background:#f8fafc!important;color:#172033!important;
+   box-shadow:0 16px 42px rgba(15,23,42,.24)!important;color-scheme:light!important;
+ }
+ #page-support .oc-support-dialog-top{
+   flex:0 0 auto!important;background:linear-gradient(135deg,#fff,#edf5fb)!important;
+   border-bottom:1px solid #dbe4ee!important;color:#172033!important;
+ }
+ #page-support .oc-support-dialog-top h1{color:#142238!important}
+ #page-support .oc-support-dialog-top p{color:#526176!important}
+ #page-support .oc-support-tabs{flex:0 0 auto!important;margin:10px 12px!important;background:#eaf0f6!important;border-color:#d7e0ea!important}
+ #page-support .oc-support-tabs button{color:#425168!important;cursor:pointer!important}
+ #page-support .oc-support-tabs button.active{background:#fff!important;color:#075985!important;border-color:#c6d8e8!important}
+ #page-support .oc-support-mini{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;margin:0 12px 10px!important;background:#fff!important;border-color:#d7e0ea!important}
+ #page-support .oc-support-topics{flex:0 0 auto!important;background:#f5f8fc!important;border-color:#e2e8f0!important}
+ #page-support .oc-support-topics button{background:#fff!important;color:#26364b!important;border-color:#cbd8e6!important;cursor:pointer!important}
+ #page-support .oc-help-ai-log{flex:1 1 auto!important;min-height:105px!important;max-height:none!important;background:#fff!important;color:#172033!important}
+ #page-support .oc-help-ai-bubble{background:#edf5fb!important;color:#172033!important;border-color:#d8e4ef!important}
+ #page-support .oc-help-ai-bubble.is-user{background:#e0f2fe!important;border-color:#9acbe7!important}
+ #page-support .oc-help-ai-form{flex:0 0 auto!important;background:#f8fafc!important;border-color:#e2e8f0!important}
+ #page-support .oc-help-ai-form input{background:#fff!important;color:#172033!important;border-color:#cbd5e1!important}
+ #page-support .oc-help-ai-form input::placeholder{color:#64748b!important;opacity:1!important}
+ #page-support .oc-support-safety{flex:0 0 auto!important;color:#526176!important;background:#f8fafc!important}
+ #page-support .oc-support-dialog-close{background:#fff!important;color:#243247!important;border-color:#cbd5e1!important;cursor:pointer!important}
+ #page-support button:focus-visible,#page-support input:focus-visible{outline:3px solid rgba(8,145,178,.35)!important;outline-offset:2px!important}
+ @media(max-width:600px){
+   #page-support:not(.hidden)>#oc-support-dialog{
+     right:12px!important;bottom:calc(154px + env(safe-area-inset-bottom))!important;
+     width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;
+     max-height:calc(100dvh - 166px - env(safe-area-inset-bottom))!important;
+     border-radius:16px!important;
+   }
+   #page-support .oc-support-dialog-top{padding:12px 13px 10px!important}
+   #page-support .oc-support-tabs{margin:8px 9px!important}
+   #page-support .oc-support-mini{margin:0 9px 9px!important}
+   #page-support .oc-help-ai-log{min-height:90px!important}
+ }
+ `;
+ document.head.append(dockStyle);
+
  const section=byId("page-support"),close=byId("oc-support-dialog-close");
  const closeSupport=()=>{
   const destination=window.__ocSupportReturnPage||"home";
@@ -110,10 +176,16 @@ document.head.append(modalStyle);
  close?.addEventListener("click",closeSupport);
  const agentTab=byId("oc-support-agent-tab"),aiTab=byId("oc-support-ai-tab");
  agentTab?.addEventListener("click",()=>{
+  agentTab.classList.add("active");agentTab.setAttribute("aria-selected","true");
+  aiTab?.classList.remove("active");aiTab?.setAttribute("aria-selected","false");
+  closeSupport();
   if(typeof window.openOnchainSupport==="function")window.openOnchainSupport();
-  else if(typeof window.__ocNavigatePage==="function")window.__ocNavigatePage("support");
  });
- aiTab?.addEventListener("click",()=>{byId("oc-help-ai-input")?.focus();});
+ aiTab?.addEventListener("click",()=>{
+  aiTab.classList.add("active");aiTab.setAttribute("aria-selected","true");
+  agentTab?.classList.remove("active");agentTab?.setAttribute("aria-selected","false");
+  byId("oc-help-ai-input")?.focus();
+ });
  section?.addEventListener("click",event=>{if(event.target===section)closeSupport();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&section&&!section.classList.contains("hidden"))closeSupport();});
 })();
