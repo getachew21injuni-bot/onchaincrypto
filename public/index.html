@@ -2378,12 +2378,40 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
 
   <section id="page-support" class="hidden">
     <div class="page-title"><div><h1>Support</h1><div class="muted">Send a support request or talk privately with an Onchain agent. Follow replies in your conversations and Notifications.</div></div><span class="tag">SUPPORT</span></div>
+<section class="panel oc-help-ai" aria-labelledby="oc-help-ai-title">
+  <div class="oc-help-ai-heading"><div><span class="oc-help-kicker">ONCHAIN ASSISTANT</span><h2 id="oc-help-ai-title">AI Support</h2><p class="muted">Ask a question and get instant help with using OnChainSpro.</p></div><span class="oc-help-spark" aria-hidden="true">✦</span></div>
+  <div id="oc-help-ai-log" class="oc-help-ai-log" role="log" aria-live="polite"><div class="oc-help-ai-bubble">Hello! I can help with deposits, withdrawals, verification, wallet, markets, trading and account security. What would you like to know?</div></div>
+  <div class="oc-help-prompts" aria-label="Suggested questions">
+    <button type="button" data-help-question="How do I deposit cryptocurrency?">Deposit</button>
+    <button type="button" data-help-question="How do I withdraw?">Withdraw</button>
+    <button type="button" data-help-question="How do I verify my account?">Verification</button>
+    <button type="button" data-help-question="How do I start trading?">Trading</button>
+  </div>
+  <form id="oc-help-ai-form" class="oc-help-ai-form">
+    <label class="sr-only" for="oc-help-ai-input">Ask OnChain Assistant</label>
+    <input id="oc-help-ai-input" maxlength="1000" autocomplete="off" placeholder="Type your question…" required>
+    <button id="oc-help-ai-send" type="submit">Send</button>
+  </form>
+  <p class="muted tiny" id="oc-help-ai-status">For personal account help, use Talk to an agent below. Never share passwords, one-time codes or recovery phrases.</p>
+</section>
+
     <section class="panel" style="padding:16px;margin-bottom:16px">
       <h2>Talk to an agent</h2>
       <p class="muted">Open the Onchain Assistant, choose Talk to an agent, and send a private message to our support team. You can continue the conversation and receive notifications when Admin replies.</p>
       <button id="oc-support-agent-entry" class="primary" type="button">Talk to an agent</button>
     </section>
-    <section class="panel form-panel" id="support-ticket-section">
+    <section class="panel oc-help-faq" id="oc-support-faq">
+  <div class="section-head"><div><h2>Common questions</h2><p class="muted tiny">Quick answers to popular questions.</p></div><span class="tag">HELP CENTER</span></div>
+  <div class="oc-help-faq-list">
+    <details><summary>How do I create an account or sign in?</summary><p>Choose Sign Up to register or Login if you already have an account. If you cannot sign in, use the password reset option. Never share your password or one-time verification code.</p></details>
+    <details><summary>How do I deposit cryptocurrency?</summary><p>Open Wallet, choose Deposit, select an available asset and network, then copy the address shown. The sending and receiving networks must match exactly. Check the address, memo/tag and minimum before sending.</p></details>
+    <details><summary>How do I withdraw?</summary><p>Open Wallet and choose Withdraw if available. Select the asset and network, enter the destination and amount, then review the fee and details before submitting. Check the request status in your account.</p></details>
+    <details><summary>Where can I see my balance and transactions?</summary><p>Open Wallet to review your displayed balances and asset activity. If something looks incorrect, contact an agent with the relevant transaction reference. Never send private keys or recovery phrases.</p></details>
+    <details><summary>How do I complete identity verification?</summary><p>Open Profile or the verification section and follow the instructions shown there. Upload documents only through the official OnChainSpro platform and check your account for the verification status.</p></details>
+    <details><summary>How do I contact a real support agent?</summary><p>Use Talk to an agent to open the private support chat. You can also send the support request form below and follow replies in your account.</p></details>
+  </div>
+</section>
+<section class="panel form-panel" id="support-ticket-section">
       <h2>Send a support request</h2>
       <p class="muted">Send a private message to the Onchain team. Replies stay in your account.</p>
       <label for="supportTopic">What do you need help with?</label>
@@ -6091,7 +6119,8 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
   window.scrollTo({top:0,behavior:"smooth"});
  },true);
 })();
-</script><script type="module" src="./support-chat.js?v=20261204-support-original-5"></script>\n
+</script><script type="module" src="./support-chat.js?v=20261205-support-mobile-1"></script>
+<script type="module" src="./support-page.js?v=20261205-support-mobile-1"></script>\n
 <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-market-overview.js"></script>
 <script id="oc-public-market-experience-script">
 (function(){
