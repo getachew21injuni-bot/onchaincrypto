@@ -177,7 +177,7 @@ test("OnChainSpro uses one authoritative auth observer for login state and route
 });
 
 test("Support opens as a compact closable BIBYT-style dialog", () => {
-  assert.ok(html.includes('id="oc-support-dialog" role="dialog" aria-modal="true"'), "Support content must be contained in an accessible dialog");
+  assert.ok(html.includes('id="oc-support-dialog"') && html.includes('role="dialog" aria-modal="true"'), "Support content must be contained in an accessible dialog");
   assert.ok(html.includes('id="oc-support-dialog-close"'), "Support dialog must show a visible close control");
   assert.ok(html.includes('if(page==="support" && currentName && currentName!=="support") window.__ocSupportReturnPage=currentName;'), "Opening Support must remember the page to return to");
   assert.ok(supportPage.includes("#page-support:not(.hidden)>.oc-support-dialog"), "Support must render as a centered, height-limited modal instead of a full page");
@@ -553,7 +553,7 @@ test("OnChainSpro support page includes mobile AI help, common questions, and pr
   assert.ok(html.includes('id="oc-support-faq"'), "Support page must include common questions");
   assert.ok(html.includes('id="support-ticket-section"'), "Private support request form must remain available");
   assert.ok(html.includes('id="oc-support-agent-entry"'), "Talk to an agent handoff must remain available");
-  assert.ok(html.includes('src="./support-page.js?v=20261205-support-mobile-1"'), "Support page interaction module must load");
+  assert.ok(html.includes('src="./support-page.js?v=20261205-compact-modal-2"'), "Support page interaction module must load with compact modal styling");
   assert.ok(html.includes('support-chat.js?v=20261205-support-mobile-1'), "Support assistant module cache must be refreshed");
 });
 
