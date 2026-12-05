@@ -387,3 +387,19 @@ test("KYC documents use private Firestore storage without Firebase Storage", () 
   assert.ok(admin.includes("getDoc(doc(db,'kycSubmissions',record.id,'documents',spec.side))"), "Admin review must fetch each ID image only when details are opened");
   assert.ok(!admin.includes("firebase-storage.js") && !admin.includes("getBytes("), "The admin review must not depend on Firebase Storage");
 });
+
+test("Support page exposes AI help, common questions, and private agent handoff", () => {
+  assert.ok(html.includes('id="ocSupportAiCard"'), "Support page must show the AI assistant");
+  assert.ok(html.includes('id="ocSupportAiForm"'), "AI assistant must have a working question form");
+  assert.ok(html.includes('id="ocSupportCommonQuestions"'), "Support page must show common questions");
+  assert.ok(html.includes('id="support-ticket-section"'), "Talk to an agent must lead to the private support request form");
+  assert.ok(html.includes('data-oc-talk-agent'), "Agent handoff buttons must be present");
+  assert.ok(html.includes("support-chat.js?v=20261205-ai-support-1"), "Support module cache must be refreshed");
+});
+
+test("Support page AI requests use the existing OnChainSpro Worker with Firebase authentication", () => {
+  assert.ok(supportChat.includes("https://onchainspro-ai-support.getachew21.inj-uni.workers.dev/"), "Use the existing OnChainSpro AI Worker");
+  assert.ok(supportChat.includes('"Authorization":"Bearer "+token'), "AI requests must carry the signed-in Firebase ID token");
+  assert.ok(supportChat.includes('$("ocSupportAiForm")?.addEventListener("submit"'), "AI question form must submit to the assistant");
+  assert.ok(supportChat.includes("@media(max-width:600px)"), "Support UI must include mobile-specific layout rules");
+});
