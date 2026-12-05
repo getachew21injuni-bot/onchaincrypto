@@ -159,7 +159,7 @@ onAuthStateChanged(auth,u=>{user=u;tickets=[];offT?.();offT=null;syncHomeVisibil
   const target=$("support-ticket-section");target?.scrollIntoView({behavior:"smooth",block:"start"});
   window.setTimeout(()=>{$("supportSubject")?.focus()},220);
  }));
- const style=document.createElement("style");style.id="oc-support-mobile-ai-v2";style.textContent=`
+ const aiPageStyle=document.createElement("style");aiPageStyle.id="oc-support-mobile-ai-v2";style.textContent=`
  #page-support .oc-support-ai-card,#page-support .oc-support-faq-card{box-sizing:border-box;margin:14px 0 18px;padding:clamp(14px,3.5vw,22px);border:1px solid rgba(55,126,171,.55);border-radius:18px;background:linear-gradient(145deg,#0b2036,#07182b);min-width:0}
  .oc-support-ai-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.oc-support-ai-head h2{margin:4px 0 5px;font-size:clamp(21px,5vw,27px);color:#f4f8ff}.oc-support-ai-head p{margin:0;line-height:1.55}.oc-support-eyebrow{font-size:11px;letter-spacing:.13em;font-weight:800;color:#59d8f2}.oc-support-ai-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:14px;background:#123b58;color:#ffe16b;font-size:24px}
  .oc-support-ai-messages{display:flex;flex-direction:column;gap:9px;max-height:270px;overflow-y:auto;padding:12px;margin:15px 0;border:1px solid rgba(75,142,183,.3);border-radius:13px;background:rgba(2,13,26,.45)}.oc-support-ai-bubble{align-self:flex-start;max-width:92%;padding:11px 13px;border-radius:13px 13px 13px 4px;background:#132e48;color:#e9f3ff;line-height:1.5;overflow-wrap:anywhere;font-size:14px}.oc-support-ai-bubble.is-user{align-self:flex-end;background:#164d68;border-radius:13px 13px 4px 13px}
@@ -168,5 +168,5 @@ onAuthStateChanged(auth,u=>{user=u;tickets=[];offT?.();offT=null;syncHomeVisibil
  .oc-support-faq-list{display:grid;gap:8px}.oc-support-faq-list details{border:1px solid rgba(64,123,160,.48);border-radius:11px;background:rgba(3,19,34,.55);overflow:hidden}.oc-support-faq-list summary{cursor:pointer;list-style:none;padding:13px 14px;color:#edf5ff;font-weight:700;line-height:1.4}.oc-support-faq-list summary::-webkit-details-marker{display:none}.oc-support-faq-list summary:after{content:"＋";float:right;color:#ffda53;margin-left:8px}.oc-support-faq-list details[open] summary:after{content:"−"}.oc-support-faq-list details p{padding:0 14px 14px;margin:0;color:#c4d4e5;line-height:1.6;font-size:14px}
  #page-support #support-ticket-section{scroll-margin-top:16px}#page-support input,#page-support select,#page-support textarea,#page-support button{max-width:100%;box-sizing:border-box}
  @media(max-width:600px){#page-support{padding-left:12px;padding-right:12px}#page-support .page-title{align-items:flex-start;gap:8px}#page-support .page-title h1{font-size:26px}.oc-support-ai-compose{gap:6px}.oc-support-ai-compose button{padding:9px 13px}.oc-support-ai-messages{max-height:240px}#page-support .content-grid{grid-template-columns:minmax(0,1fr)!important}#page-support .field{width:100%;min-height:46px;font-size:16px}}
- `;document.head.append(style);
+ `;document.head.append(aiPageStyle);
 })();
