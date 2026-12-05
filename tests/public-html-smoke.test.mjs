@@ -576,7 +576,7 @@ test("Support uses task-based platform services and compact private message hist
   for (const id of ["oc-support-agent-entry", "oc-support-send-entry", "oc-support-history", "ocMySupportTicketList", "ocMySupportConversation"]) assert.ok(html.includes('id="' + id + '"'), "Missing Support feature: " + id);
   for (const page of ["deposit", "withdraw", "profile", "trade", "convert", "transfer", "wallet", "markets"]) assert.ok(html.includes('data-support-page="' + page + '"'), "Missing platform shortcut: " + page);
   assert.ok(html.includes("<details id=\"oc-support-history\""), "Conversation history must be collapsed by default");
-  assert.ok(js.includes('sendEntry?.addEventListener("click"'), "Send a message must jump to the private request form");
-  assert.ok(js.includes('document.querySelectorAll("[data-support-page]")'), "Platform service shortcuts must navigate to their real pages");
+  assert.ok(supportPage.includes('sendEntry?.addEventListener("click"'), "Send a message must jump to the private request form");
+  assert.ok(supportPage.includes('document.querySelectorAll("[data-support-page]")'), "Platform service shortcuts must navigate to their real pages");
   assert.ok(supportChat.includes("You are the OnChainSpro platform support assistant"), "AI must receive OnChainSpro-specific service context");
 });
