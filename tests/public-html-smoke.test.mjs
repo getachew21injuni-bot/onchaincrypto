@@ -185,7 +185,7 @@ test("Support opens as a compact closable BIBYT-style dialog", () => {
   assert.ok(supportPage.includes("max-height:calc(100dvh - 18px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
   assert.ok(supportPage.includes('event.key==="Escape"'), "Escape must close the Support dialog");
   assert.ok(supportPage.includes('window.__ocSupportReturnPage||"home"'), "Closing Support must return to the previous page");
-  assert.ok(html.includes("support-page.js?v=20261205-bibyt-compact-4"), "The compact dialog module must bypass cached full-page styling");
+  assert.ok(html.includes("support-page.js?v=20261205-support-dock-clicks-1"), "The compact dialog module must bypass cached full-page styling");
 });
 
 test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
@@ -194,7 +194,7 @@ test("Support menu, links, and floating launcher always route to the dedicated S
   assert.ok(html.includes('window.ocPendingPage="support";'), "The launcher must preserve Support as the requested route while Firebase/KYC startup is still resolving");
   assert.ok(html.includes('launcher.dataset.ocRouteBound="true"'), "The launcher route must be installed only once");
   assert.ok(html.includes('route("support");return;'), "The floating launcher must navigate to the Support page");
-  assert.ok(html.includes("support-chat.js?v=20261205-support-mobile-1"), "The support module cache must be refreshed");
+  assert.ok(html.includes("support-chat.js?v=20261205-support-mobile-2"), "The support module cache must be refreshed");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The support module must not overwrite the page launcher route");
   assert.ok(html.includes('event.stopImmediatePropagation();const page=String(btn.dataset.menuPage||"").trim().toLowerCase();'), "Support menu navigation must prevent competing click handlers from changing the destination");
   assert.ok(html.includes('const route=window.__ocNavigatePage;if(typeof route==="function")route(page);'), "Support menu navigation must use the authoritative page router after Firebase auth is ready");
@@ -556,7 +556,7 @@ test("OnChainSpro Support is a compact BIBYT-style AI and agent chat", () => {
   for (const topic of ["Deposit","Withdraw","KYC","Registration"]) assert.ok(html.includes(">"+topic+"</button>"), "Missing support topic: "+topic);
   assert.ok(!html.includes("Platform services") && !html.includes("Common questions"));
   assert.ok(!html.includes('id="support-ticket-section"'));
-  assert.ok(html.includes('support-page.js?v=20261205-bibyt-compact-4'));
+  assert.ok(html.includes('support-page.js?v=20261205-support-dock-clicks-1'));
   assert.ok(supportPage.includes('window.openOnchainSupport()'), "Talk to an agent must open the existing private support chat");
   assert.ok(supportChat.includes("You are the OnChainSpro platform support assistant"), "AI must retain full OnChainSpro service context");
 });
@@ -570,7 +570,7 @@ test("Support page AI helper uses the existing authenticated assistant endpoint 
 test("Support page interaction module parses and binds only existing controls", () => {
   assert.doesNotThrow(() => new Script(supportPage, { filename: "public/support-page.js" }));
   assert.ok(supportPage.includes('form?.addEventListener("submit"'), "AI question form must submit without navigating away");
-  assert.ok(supportPage.includes('document.querySelectorAll("[data-help-question]")'), "Suggested questions must be interactive");
+  assert.ok(supportPage.includes('document.addEventListener("click",event=>{') && supportPage.includes('#page-support [data-help-question]'), "Suggested questions must be interactive through delegated clicks");
   assert.ok(supportPage.includes('window.onchainAskSupport(q)'), "The page must call the shared assistant module");
 });
 
