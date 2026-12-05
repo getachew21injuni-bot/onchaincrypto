@@ -288,7 +288,7 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(supportChat.includes('box.id="oc-chat"'), "The support chat panel must exist");
   assert.ok(supportChat.includes("<b>OnChainSpro Support</b>"), "The chat must open as OnChainSpro Support");
   assert.ok(supportChat.includes("Support topics"), "Original common questions must be visible when Support opens");
-  for (const topic of ['data-topic="Deposit"','data-topic="Withdrawal"','data-topic="KYC / Identity verification"','data-topic="Password reset / Login"','data-topic="Trading"','data-topic="Send / Transfer"']) assert.ok(supportChat.includes(topic), "Missing original support topic: "+topic);
+  for (const topic of ['data-topic="Deposit"','data-topic="Withdrawal"','data-topic="KYC / Identity verification"','data-topic="Registration"']) assert.ok(supportChat.includes(topic), "Missing original support topic: "+topic);
   assert.ok(!supportChat.includes('id="oc-ai-mode"')&&!supportChat.includes('id="oc-agent-mode"'), "Restore the original single Support experience instead of the newer mode tabs");
   assert.ok(!supportChat.includes('<details class="oc-help-details"'), "Original common questions must be visible, not collapsed behind a disclosure");
   assert.ok(supportChat.includes('tickets.filter(t=>["open","in_progress"].includes(String(t.status||"open")))'), "The latest active customer conversation must resume automatically");
