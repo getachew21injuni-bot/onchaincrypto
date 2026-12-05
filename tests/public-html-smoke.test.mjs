@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 const html = await readFile("public/index.html", "utf8");
 const legacyEntry = await readFile("index.html", "utf8");
 const supportChat = await readFile("public/support-chat.js", "utf8");
+const supportPage = await readFile("public/support-page.js", "utf8");
 const admin = await readFile("public/admin.html", "utf8");
 const serverTrades = await readFile("public/server-trades.js", "utf8");
 const tradeEngine = await readFile("workers/onchainspro-wallet-api-v2/trade-engine.js", "utf8");
@@ -548,4 +549,11 @@ test("Support page AI helper uses the existing authenticated assistant endpoint 
   assert.ok(supportChat.includes("window.onchainAskSupport=async function(question)"), "Support page must reuse the existing assistant module");
   assert.ok(supportChat.includes('"Authorization":"Bearer "+token'), "Live AI requests must use the signed-in Firebase ID token");
   assert.ok(supportChat.includes("return {reply:botAnswer(message),source:\"help\"}"), "Built-in help must remain available when the AI endpoint is unavailable");
+});
+
+test("Support page interaction module parses and binds only existing controls", () => {
+  assert.doesNotThrow(() => new Script(supportPage, { filename: "public/support-page.js" }));
+  assert.ok(supportPage.includes('form?.addEventListener("submit"'), "AI question form must submit without navigating away");
+  assert.ok(supportPage.includes('document.querySelectorAll("[data-help-question]")'), "Suggested questions must be interactive");
+  assert.ok(supportPage.includes('window.onchainAskSupport(q)'), "The page must call the shared assistant module");
 });
