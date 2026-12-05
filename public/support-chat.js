@@ -77,6 +77,24 @@ const answers=[
 
 function botAnswer(q){const s=String(q||"").trim().toLowerCase();if(/^(hi|hello|hey|good morning|good afternoon|good evening|greetings)[!.\s]*$/.test(s))return "Welcome to Onchain! 👋 I can help with deposits, withdrawals, KYC, your wallet, markets and trading. Ask me anything or choose Talk to an agent for personal help.";for(const item of answers){if(item.keys.some(k=>s.includes(k)))return item.answer}return "I can help with Onchain accounts, deposits, withdrawals, KYC, Wallet, Markets, crypto, Gold and trading. Try asking in your own words, or choose Talk to an agent for personal support."}
 
+
+window.onchainAskSupport=async function(question){
+ const message=String(question||"").trim();
+ if(!message)return {reply:"Please type a question.",source:"local"};
+ try{
+  const signedIn=auth.currentUser;
+  if(signedIn&&!signedIn.isAnonymous){
+   const token=await signedIn.getIdToken();
+   const response=await fetch(AI_SUPPORT_ENDPOINT,{method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({message,history:aiHistory.slice(-8),context:"OnChainSpro public customer support. Do not request passwords, one-time codes, private keys or recovery phrases."})});
+   const payload=await response.json().catch(()=>({}));
+   const replyText=String(payload.reply||payload.answer||payload.response||payload.choices?.[0]?.message?.content||"").trim();
+   if(response.ok&&replyText){aiHistory.push({role:"user",content:message},{role:"assistant",content:replyText});return {reply:replyText,source:"ai"};}
+   console.warn("OnChain AI support returned an unavailable response:",response.status);
+  }
+ }catch(error){console.warn("OnChain AI support request failed; using built-in help:",error);}
+ return {reply:botAnswer(message),source:"help"};
+};
+
 function addBubble(text,who="bot"){const d=document.createElement("div");d.className="oc-msg"+(who==="user"?" mine":"");d.textContent=text;body.append(d);body.scrollTop=body.scrollHeight;return d}
 function showHome(){
   selectedSupportTopic="";
