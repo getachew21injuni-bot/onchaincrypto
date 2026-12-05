@@ -180,12 +180,12 @@ test("Support opens as a compact closable BIBYT-style dialog", () => {
   assert.ok(html.includes('id="oc-support-dialog"') && html.includes('role="dialog" aria-modal="true"'), "Support content must be contained in an accessible dialog");
   assert.ok(html.includes('id="oc-support-dialog-close"'), "Support dialog must show a visible close control");
   assert.ok(html.includes('if(page==="support" && currentName && currentName!=="support") window.__ocSupportReturnPage=currentName;'), "Opening Support must remember the page to return to");
-  assert.ok(supportPage.includes("#page-support:not(.hidden)>.oc-support-dialog"), "Support must render as a centered, height-limited modal instead of a full page");
-  assert.ok(supportPage.includes("max-height:min(86dvh,820px)"), "Desktop Support dialog must stay within a short screen");
-  assert.ok(supportPage.includes("max-height:calc(100dvh - 18px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
+  assert.ok(supportPage.includes("#page-support:not(.hidden)>#oc-support-dialog"), "Support must render as a centered, height-limited modal instead of a full page");
+  assert.ok(supportPage.includes("max-height:min(680px,calc(100dvh - 174px - env(safe-area-inset-bottom)))"), "Desktop Support dialog must stay within a short screen");
+  assert.ok(supportPage.includes("max-height:calc(100dvh - 166px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
   assert.ok(supportPage.includes('event.key==="Escape"'), "Escape must close the Support dialog");
   assert.ok(supportPage.includes('window.__ocSupportReturnPage||"home"'), "Closing Support must return to the previous page");
-  assert.ok(html.includes("support-page.js?v=20261205-support-dock-clicks-1"), "The compact dialog module must bypass cached full-page styling");
+  assert.ok(html.includes("support-page.js?v=20261205-same-panel-live-agent-1"), "The compact dialog module must bypass cached full-page styling");
 });
 
 test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
@@ -556,8 +556,8 @@ test("OnChainSpro Support is a compact BIBYT-style AI and agent chat", () => {
   for (const topic of ["Deposit","Withdraw","KYC","Registration"]) assert.ok(html.includes(">"+topic+"</button>"), "Missing support topic: "+topic);
   assert.ok(!html.includes("Platform services") && !html.includes("Common questions"));
   assert.ok(!html.includes('id="support-ticket-section"'));
-  assert.ok(html.includes('support-page.js?v=20261205-support-dock-clicks-1'));
-  assert.ok(supportPage.includes('window.openOnchainSupport()'), "Talk to an agent must open the existing private support chat");
+  assert.ok(html.includes('support-page.js?v=20261205-same-panel-live-agent-1'));
+  assert.ok(supportPage.includes('window.openOnchainSupport()') && supportPage.includes('byId("oc-support-dialog").append(agentChat)'), "Talk to an agent must open the existing private support chat inside the same dialog");
   assert.ok(supportChat.includes("You are the OnChainSpro platform support assistant"), "AI must retain full OnChainSpro service context");
 });
 
