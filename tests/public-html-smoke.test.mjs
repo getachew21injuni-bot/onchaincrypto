@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 const html = await readFile("public/index.html", "utf8");
 const legacyEntry = await readFile("index.html", "utf8");
 const supportChat = await readFile("public/support-chat.js", "utf8");
+const supportPage = await readFile("public/support-page.js", "utf8");
 const admin = await readFile("public/admin.html", "utf8");
 const serverTrades = await readFile("public/server-trades.js", "utf8");
 const tradeEngine = await readFile("workers/onchainspro-wallet-api-v2/trade-engine.js", "utf8");
@@ -181,7 +182,7 @@ test("Support menu, links, and floating launcher always route to the dedicated S
   assert.ok(html.includes('window.ocPendingPage="support";'), "The launcher must preserve Support as the requested route while Firebase/KYC startup is still resolving");
   assert.ok(html.includes('launcher.dataset.ocRouteBound="true"'), "The launcher route must be installed only once");
   assert.ok(html.includes('route("support");return;'), "The floating launcher must navigate to the Support page");
-  assert.ok(html.includes("support-chat.js?v=20261204-support-original-5"), "The support module cache must be refreshed");
+  assert.ok(html.includes("support-chat.js?v=20261205-support-mobile-1"), "The support module cache must be refreshed");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The support module must not overwrite the page launcher route");
   assert.ok(html.includes('event.stopImmediatePropagation();const page=String(btn.dataset.menuPage||"").trim().toLowerCase();'), "Support menu navigation must prevent competing click handlers from changing the destination");
   assert.ok(html.includes('const route=window.__ocNavigatePage;if(typeof route==="function")route(page);'), "Support menu navigation must use the authoritative page router after Firebase auth is ready");
@@ -265,7 +266,7 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
   assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
-  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-original-5"), "The launcher must be present in static HTML and load the corrected support module");
+  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-mobile-1"), "The launcher must be present in static HTML and load the corrected support module");
   assert.ok(!/id="oc-support-button"[^>]*onclick=/.test(html), "The launcher must not have an inline click handler that the module can overwrite");
   assert.ok(html.includes('id="oc-support-launcher-route"') && html.includes('route("support");return;'), "The static launcher must route directly to the dedicated Support page");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The chat module must not overwrite the static launcher navigation handler");
@@ -533,4 +534,26 @@ test("Firebase module initializes Firestore before publishing its shared helpers
   assert.ok(dbDeclaration > authModuleStart, "Firestore must be initialized inside the Firebase module");
   assert.ok(firestoreExport > dbDeclaration, "Do not publish Firestore helpers before the db binding is initialized");
   assert.ok(html.includes("submitDepositRequest: async payload => (await callCreateDepositRequest(payload)).data"), "Deposit creation must be exposed through the authenticated server callable, not a browser Firestore write");
+});
+
+test("OnChainSpro support page includes mobile AI help, common questions, and private agent handoff", () => {
+  assert.ok(html.includes('id="oc-help-ai-form"'), "Support page must include an AI question form");
+  assert.ok(html.includes('id="oc-support-faq"'), "Support page must include common questions");
+  assert.ok(html.includes('id="support-ticket-section"'), "Private support request form must remain available");
+  assert.ok(html.includes('id="oc-support-agent-entry"'), "Talk to an agent handoff must remain available");
+  assert.ok(html.includes('src="./support-page.js?v=20261205-support-mobile-1"'), "Support page interaction module must load");
+  assert.ok(html.includes('support-chat.js?v=20261205-support-mobile-1'), "Support assistant module cache must be refreshed");
+});
+
+test("Support page AI helper uses the existing authenticated assistant endpoint and safe fallback", () => {
+  assert.ok(supportChat.includes("window.onchainAskSupport=async function(question)"), "Support page must reuse the existing assistant module");
+  assert.ok(supportChat.includes('"Authorization":"Bearer "+token'), "Live AI requests must use the signed-in Firebase ID token");
+  assert.ok(supportChat.includes("return {reply:botAnswer(message),source:\"help\"}"), "Built-in help must remain available when the AI endpoint is unavailable");
+});
+
+test("Support page interaction module parses and binds only existing controls", () => {
+  assert.doesNotThrow(() => new Script(supportPage, { filename: "public/support-page.js" }));
+  assert.ok(supportPage.includes('form?.addEventListener("submit"'), "AI question form must submit without navigating away");
+  assert.ok(supportPage.includes('document.querySelectorAll("[data-help-question]")'), "Suggested questions must be interactive");
+  assert.ok(supportPage.includes('window.onchainAskSupport(q)'), "The page must call the shared assistant module");
 });
