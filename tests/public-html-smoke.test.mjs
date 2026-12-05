@@ -176,6 +176,18 @@ test("OnChainSpro uses one authoritative auth observer for login state and route
   assert.ok(html.includes("const guest=window.ocLoggedOut===true&&!authenticatedUser;"), "The central router must enforce the private-page sign-in rule");
 });
 
+test("Support opens as a compact closable BIBYT-style dialog", () => {
+  assert.ok(html.includes('id="oc-support-dialog" role="dialog" aria-modal="true"'), "Support content must be contained in an accessible dialog");
+  assert.ok(html.includes('id="oc-support-dialog-close"'), "Support dialog must show a visible close control");
+  assert.ok(html.includes('if(page==="support" && currentName && currentName!=="support") window.__ocSupportReturnPage=currentName;'), "Opening Support must remember the page to return to");
+  assert.ok(supportPage.includes("#page-support:not(.hidden)>.oc-support-dialog"), "Support must render as a centered, height-limited modal instead of a full page");
+  assert.ok(supportPage.includes("max-height:min(86dvh,820px)"), "Desktop Support dialog must stay within a short screen");
+  assert.ok(supportPage.includes("max-height:calc(100dvh - 18px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
+  assert.ok(supportPage.includes('event.key==="Escape"'), "Escape must close the Support dialog");
+  assert.ok(supportPage.includes('window.__ocSupportReturnPage||"home"'), "Closing Support must return to the previous page");
+  assert.ok(html.includes("support-page.js?v=20261205-compact-modal-2"), "The compact dialog module must bypass cached full-page styling");
+});
+
 test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
   assert.ok(html.includes('id="oc-support-launcher-route"'), "The floating Support launcher must have a dedicated capture-phase router");
   assert.ok(html.includes('launcher.addEventListener("click",async event=>{'), "The launcher must route through one click listener");
