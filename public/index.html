@@ -2377,6 +2377,12 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
   </section>
 
   <section id="page-support" class="hidden">
+    <div id="oc-support-dialog" class="oc-support-dialog" role="dialog" aria-modal="true" aria-labelledby="oc-support-dialog-title" tabindex="-1">
+      <div class="oc-support-dialog-top">
+        <div><span class="oc-support-dialog-kicker">ONCHAINSPro HELP CENTER</span><h1 id="oc-support-dialog-title">Support</h1><p>How can we help you today?</p></div>
+        <button id="oc-support-dialog-close" type="button" class="oc-support-dialog-close" aria-label="Close Support" title="Close Support">×</button>
+      </div>
+
     <div class="page-title"><div><h1>Support</h1><div class="muted">Send a support request or talk privately with an Onchain agent. Follow replies in your conversations and Notifications.</div></div><span class="tag">SUPPORT</span></div>
 <section class="panel oc-help-ai" aria-labelledby="oc-help-ai-title">
   <div class="oc-help-ai-heading"><div><span class="oc-help-kicker">ONCHAIN ASSISTANT</span><h2 id="oc-help-ai-title">AI Support</h2><p class="muted">Ask a question and get instant help with using OnChainSpro.</p></div><span class="oc-help-spark" aria-hidden="true">✦</span></div>
@@ -2436,6 +2442,8 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
         <p id="ocSupportReplyStatus" class="muted tiny" aria-live="polite"></p>
       </div>
     </section>
+
+    </div>
   </section>
   </main>
 <footer class="oc-trust-footer" style="padding:30px 20px 100px;color:#c5d3e3;border-top:1px solid #17334e;background:linear-gradient(145deg,#071426,#040b17)">
@@ -4987,6 +4995,7 @@ body{background-color:#020a12!important;background-image:radial-gradient(ellipse
     if(["deposit","withdraw","transfer","convert"].includes(page)) recordActivity(["deposit","withdraw"].includes(page)?page:"activity","Opened "+page.charAt(0).toUpperCase()+page.slice(1)+" page","Page opened; no funds moved or transaction submitted.","Page viewed");
     const currentPage=pages().find(section=>!section.classList.contains('hidden'));
     const currentName=currentPage?.id?.slice(5);
+    if(page==="support" && currentName && currentName!=="support") window.__ocSupportReturnPage=currentName;
     if(currentName && currentName!==page && !opts.noStack && !window.__ocHandlingPopstate){pageStack.push(currentName);if(pageStack.length>30)pageStack.shift();}
     if(currentName && currentName!==page && !opts.noStack && !window.__ocHandlingPopstate){
       const authMode=page==="register"?(document.body.classList.contains("oc-register-mode")?"register":"login"):null;
