@@ -534,3 +534,18 @@ test("Firebase module initializes Firestore before publishing its shared helpers
   assert.ok(firestoreExport > dbDeclaration, "Do not publish Firestore helpers before the db binding is initialized");
   assert.ok(html.includes("submitDepositRequest: async payload => (await callCreateDepositRequest(payload)).data"), "Deposit creation must be exposed through the authenticated server callable, not a browser Firestore write");
 });
+
+test("OnChainSpro support page includes mobile AI help, common questions, and private agent handoff", () => {
+  assert.ok(html.includes('id="oc-help-ai-form"'), "Support page must include an AI question form");
+  assert.ok(html.includes('id="oc-support-faq"'), "Support page must include common questions");
+  assert.ok(html.includes('id="support-ticket-section"'), "Private support request form must remain available");
+  assert.ok(html.includes('id="oc-support-agent-entry"'), "Talk to an agent handoff must remain available");
+  assert.ok(html.includes('src="./support-page.js?v=20261205-support-mobile-1"'), "Support page interaction module must load");
+  assert.ok(html.includes('support-chat.js?v=20261205-support-mobile-1'), "Support assistant module cache must be refreshed");
+});
+
+test("Support page AI helper uses the existing authenticated assistant endpoint and safe fallback", () => {
+  assert.ok(supportChat.includes("window.onchainAskSupport=async function(question)"), "Support page must reuse the existing assistant module");
+  assert.ok(supportChat.includes('"Authorization":"Bearer "+token'), "Live AI requests must use the signed-in Firebase ID token");
+  assert.ok(supportChat.includes("return {reply:botAnswer(message),source:\"help\"}"), "Built-in help must remain available when the AI endpoint is unavailable");
+});
