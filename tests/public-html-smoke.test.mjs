@@ -185,7 +185,7 @@ test("Support opens as a compact closable BIBYT-style dialog", () => {
   assert.ok(supportPage.includes("max-height:calc(100dvh - 18px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
   assert.ok(supportPage.includes('event.key==="Escape"'), "Escape must close the Support dialog");
   assert.ok(supportPage.includes('window.__ocSupportReturnPage||"home"'), "Closing Support must return to the previous page");
-  assert.ok(html.includes("support-page.js?v=20261205-support-services-3"), "The compact dialog module must bypass cached full-page styling");
+  assert.ok(html.includes("support-page.js?v=20261205-bibyt-compact-4"), "The compact dialog module must bypass cached full-page styling");
 });
 
 test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
@@ -287,7 +287,7 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(supportChat.includes('setProperty("z-index","2147483647","important")'), "The launcher must stay above page overlays");
   assert.ok(supportChat.includes('box.id="oc-chat"'), "The support chat panel must exist");
   assert.ok(supportChat.includes("<b>OnChainSpro Support</b>"), "The chat must open as OnChainSpro Support");
-  assert.ok(supportChat.includes("Platform services · Choose a topic"), "Original common questions must be visible when Support opens");
+  assert.ok(supportChat.includes("Support topics"), "Original common questions must be visible when Support opens");
   for (const topic of ['data-topic="Deposit"','data-topic="Withdrawal"','data-topic="KYC / Identity verification"','data-topic="Password reset / Login"','data-topic="Trading"','data-topic="Send / Transfer"']) assert.ok(supportChat.includes(topic), "Missing original support topic: "+topic);
   assert.ok(!supportChat.includes('id="oc-ai-mode"')&&!supportChat.includes('id="oc-agent-mode"'), "Restore the original single Support experience instead of the newer mode tabs");
   assert.ok(!supportChat.includes('<details class="oc-help-details"'), "Original common questions must be visible, not collapsed behind a disclosure");
