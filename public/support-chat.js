@@ -90,7 +90,8 @@ async function loadSupportAccountContext(signedIn,token,message){
   if(response.ok){
    const payload=await response.json(),wallet=payload.wallet||{};
    const holdings=wallet.holdings&&typeof wallet.holdings==="object"&&!Array.isArray(wallet.holdings)?wallet.holdings:{};
-   snapshot.wallet={balanceUSDT:Number.isFinite(Number(wallet.balance))?Number(wallet.balance):null,holdings:Object.fromEntries(Object.entries(holdings).filter(([asset,value])=>/^[A-Z0-9]{2,12}$/.test(asset)&&Number.isFinite(Number(value))).slice(0,60).map(([asset,value])=>[asset,Number(value)])),lastUpdated:payload.updateTime||null};
+   const safeNumber=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))?Number(value):null;
+   snapshot.wallet={balanceUSDT:safeNumber(wallet.balance),holdings:Object.fromEntries(Object.entries(holdings).filter(([asset,value])=>/^[A-Z0-9]{2,12}$/.test(asset)&&safeNumber(value)!==null).slice(0,60).map(([asset,value])=>[asset,safeNumber(value)])),lastUpdated:payload.updateTime||null};
   }else snapshot.walletUnavailable=response.status===404?"No canonical wallet record was returned for this signed-in account.":"Wallet snapshot is temporarily unavailable (HTTP "+response.status+").";
  }catch(error){snapshot.walletUnavailable="Wallet snapshot could not be reached. Do not guess the user's balance.";}
  if(/trade|trading|order|profit|loss|history/.test(topic)){
@@ -98,7 +99,7 @@ async function loadSupportAccountContext(signedIn,token,message){
    const response=await fetch(SUPPORT_WALLET_API+"/v1/trades",{method:"GET",headers,cache:"no-store"});
    if(response.ok){
     const payload=await response.json();
-    const safeTrade=t=>({symbol:String(t.symbol||""),direction:String(t.direction||t.side||""),status:String(t.status||""),amountUSDT:Number.isFinite(Number(t.amountUSDT))?Number(t.amountUSDT):null,entryPrice:Number.isFinite(Number(t.entryPrice))?Number(t.entryPrice):null,exitPrice:Number.isFinite(Number(t.exitPrice))?Number(t.exitPrice):null,pnlUSDT:Number.isFinite(Number(t.pnlUSDT))?Number(t.pnlUSDT):null,expiresAt:t.expiresAt||null,completedAt:t.completedAt||null});
+    const safeTrade=t=>{const safeNumber=value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))?Number(value):null;return {symbol:String(t.symbol||""),direction:String(t.direction||t.side||""),status:String(t.status||""),amountUSDT:safeNumber(t.amountUSDT),entryPrice:safeNumber(t.entryPrice),exitPrice:safeNumber(t.exitPrice),pnlUSDT:safeNumber(t.pnlUSDT),expiresAt:t.expiresAt||null,completedAt:t.completedAt||null};};
     snapshot.trades={active:(Array.isArray(payload.activeTrades)?payload.activeTrades:[]).slice(0,10).map(safeTrade),recent:(Array.isArray(payload.recentTrades)?payload.recentTrades:[]).slice(0,5).map(safeTrade)};
    }else snapshot.tradesUnavailable="Trade records are temporarily unavailable (HTTP "+response.status+").";
   }catch(error){snapshot.tradesUnavailable="Trade records could not be reached. Do not guess trade status or results.";}
