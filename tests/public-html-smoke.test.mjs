@@ -181,7 +181,7 @@ test("Support menu, links, and floating launcher always route to the dedicated S
   assert.ok(html.includes('window.ocPendingPage="support";'), "The launcher must preserve Support as the requested route while Firebase/KYC startup is still resolving");
   assert.ok(html.includes('launcher.dataset.ocRouteBound="true"'), "The launcher route must be installed only once");
   assert.ok(html.includes('route("support");return;'), "The floating launcher must navigate to the Support page");
-  assert.ok(html.includes("support-chat.js?v=20261204-support-original-5"), "The support module cache must be refreshed");
+  assert.ok(html.includes("support-chat.js?v=20261205-support-mobile-1"), "The support module cache must be refreshed");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The support module must not overwrite the page launcher route");
   assert.ok(html.includes('event.stopImmediatePropagation();const page=String(btn.dataset.menuPage||"").trim().toLowerCase();'), "Support menu navigation must prevent competing click handlers from changing the destination");
   assert.ok(html.includes('const route=window.__ocNavigatePage;if(typeof route==="function")route(page);'), "Support menu navigation must use the authoritative page router after Firebase auth is ready");
@@ -265,7 +265,7 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
   assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
-  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-original-5"), "The launcher must be present in static HTML and load the corrected support module");
+  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-mobile-1"), "The launcher must be present in static HTML and load the corrected support module");
   assert.ok(!/id="oc-support-button"[^>]*onclick=/.test(html), "The launcher must not have an inline click handler that the module can overwrite");
   assert.ok(html.includes('id="oc-support-launcher-route"') && html.includes('route("support");return;'), "The static launcher must route directly to the dedicated Support page");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The chat module must not overwrite the static launcher navigation handler");
