@@ -567,6 +567,14 @@ test("Support page AI helper uses the existing authenticated assistant endpoint 
   assert.ok(supportChat.includes("return {reply:botAnswer(message),source:\"help\"}"), "Built-in help must remain available when the AI endpoint is unavailable");
 });
 
+test("OnChainSpro AI support module parses and points to the shared Worker", () => {
+  const browserModule = supportChat.replace(/^import.*$/gm, "");
+  assert.doesNotThrow(() => new Script(browserModule, { filename: "public/support-chat.js" }), "Support chat module must parse before the browser can expose onchainAskSupport");
+  assert.ok(supportChat.includes('const AI_SUPPORT_ENDPOINT="https://onchainspro-ai-support.getachew21inj-uni.workers.dev/"'), "OnChainSpro must call the shared AI Worker hostname");
+  assert.ok(supportChat.includes("window.onchainAskSupport=async function(question)"), "The AI bridge must be registered globally for the support page");
+  assert.ok(supportPage.includes("attempt<80"), "The support page must allow the chat module time to initialize");
+});
+
 test("Support page interaction module parses and binds only existing controls", () => {
   assert.doesNotThrow(() => new Script(supportPage, { filename: "public/support-page.js" }));
   assert.ok(supportPage.includes('form?.addEventListener("submit"'), "AI question form must submit without navigating away");
