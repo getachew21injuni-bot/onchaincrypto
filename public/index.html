@@ -6063,7 +6063,7 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
  window.setInterval(()=>{if(!document.hidden)refresh()},30000);
 })();
 </script>
-\n<button id="oc-support-button" type="button" aria-label="Open OnChainSpro Support" title="Open OnChainSpro Support"  style="position:fixed!important;right:18px!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;z-index:2147483647!important;width:58px!important;height:58px!important;border:1px solid rgba(32,217,255,.7)!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;background:linear-gradient(145deg,#102641,#071426)!important;color:#20d9ff!important;box-shadow:0 8px 28px #0007,0 0 18px #20d9ff26!important;cursor:pointer!important;font-size:30px!important">🎧</button><script id="oc-support-launcher-route">
+\n<button id="oc-support-button" type="button" aria-label="Open OnChainSpro Support" title="Open OnChainSpro Support"  style="position:fixed!important;right:18px!important;bottom:calc(96px + env(safe-area-inset-bottom))!important;z-index:2147483647!important;width:58px!important;height:58px!important;border:1px solid rgba(32,217,255,.7)!important;border-radius:50%!important;align-items:center!important;justify-content:center!important;background:linear-gradient(145deg,#102641,#071426)!important;color:#20d9ff!important;box-shadow:0 8px 28px #0007,0 0 18px #20d9ff26!important;cursor:pointer!important;font-size:30px!important">🎧</button><script id="oc-support-launcher-route">
 (()=> {
  const launcher=document.getElementById("oc-support-button");
  if(!launcher||launcher.dataset.ocRouteBound==="true")return;
@@ -13191,3 +13191,9 @@ html:not(.oc-light-theme) body main #page-home .oc-home-roadmap .oc-visitor-prod
 
 </body>
 </html>
+
+<style id="oc-support-home-only-visibility">
+/* Keep the existing Support launcher and handlers intact; show it only on the signed-in Home page. */
+#oc-support-button{display:none!important}
+body:has(main > #page-home:not(.hidden)) #oc-support-button{display:flex!important}
+</style>
