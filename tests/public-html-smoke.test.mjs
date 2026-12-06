@@ -36,7 +36,7 @@ test("Admin support inbox puts the newest conversation first and displays activi
 });
 
 test("Admin KYC identity documents open in the in-platform full-screen viewer", () => {
-  assert.ok(admin.includes('class="oc-kyc-image-viewer"'), "KYC details must include an in-platform document viewer");
+  assert.ok(admin.includes("imageViewer.className='oc-kyc-image-viewer'"), "KYC details must include an in-platform document viewer");
   assert.ok(admin.includes('data-kyc-image-index="'), "Both submitted ID images must open from their own preview controls");
   assert.ok(admin.includes("viewerImage.src=item.url"), "The selected private Firestore image must be displayed in the viewer");
   assert.ok(admin.includes("imageViewer.hidden=false"), "Opening a KYC image must reveal the in-page viewer");
