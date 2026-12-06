@@ -194,7 +194,8 @@ document.head.append(modalStyle);
    #page-support .oc-help-ai-log{min-height:90px!important}
  }
  `;
- dockStyle.textContent+=`\n #page-support:not(.hidden)>#oc-support-dialog{width:min(390px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:min(560px,calc(100dvh - 118px - env(safe-area-inset-bottom)))!important}\n #page-support .oc-help-ai-log{min-height:85px!important}\n @media(max-width:600px){#page-support:not(.hidden)>#oc-support-dialog{width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 108px - env(safe-area-inset-bottom))!important;right:12px!important}}\n `;\n document.head.append(dockStyle);
+ dockStyle.textContent+=`\n #page-support:not(.hidden)>#oc-support-dialog{width:min(390px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:min(560px,calc(100dvh - 118px - env(safe-area-inset-bottom)))!important}\n #page-support .oc-help-ai-log{min-height:85px!important}\n @media(max-width:600px){#page-support:not(.hidden)>#oc-support-dialog{width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 108px - env(safe-area-inset-bottom))!important;right:12px!important}}\n `;
+ document.head.append(dockStyle);
 
  const section=byId("page-support"),close=byId("oc-support-dialog-close");
  const closeSupport=()=>{
