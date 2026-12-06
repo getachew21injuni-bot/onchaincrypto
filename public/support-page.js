@@ -1,4 +1,4 @@
-const byId=id=>document.getElementById(id);
+const byId=id=>document.getElementById(id);\nlet supportMode="ai",agentWelcomeShown=false;
 const log=byId("oc-help-ai-log"),form=byId("oc-help-ai-form"),input=byId("oc-help-ai-input"),send=byId("oc-help-ai-send"),status=byId("oc-help-ai-status");
 function addHelpBubble(text,kind="assistant",source=""){
  if(!log)return;
@@ -30,11 +30,18 @@ async function askOnchain(question){
  }catch(error){addHelpBubble("Sorry, I could not answer that right now. Please use Talk to an agent below.","assistant");if(status)status.textContent="The assistant is temporarily unavailable.";}
  finally{if(send)send.disabled=false;if(input){input.disabled=false;input.value="";input.focus();}}
 }
-input?.removeAttribute("required");
+window.addEventListener("onchain-agent-messages",event=>{\n if(supportMode!=="agent"||!log)return;\n const messages=Array.isArray(event.detail)?event.detail:[];log.replaceChildren();\n if(!messages.length){addHelpBubble("Your conversation with OnChainSpro support will appear here.","assistant");return;}\n for(const message of messages)addHelpBubble(message.text||"",message.mine?"user":"assistant",message.admin?"Support team":"");\n});\ninput?.removeAttribute("required");
 form?.addEventListener("submit",event=>{
  event.preventDefault();
  const question=String(input?.value||"").trim();
  if(!question){if(status)status.textContent="Type a question or choose one of the topics above.";input?.focus();return;}
+ if(supportMode==="agent"){
+  if(typeof window.onchainAgentBridge?.send!=="function"){if(status)status.textContent="Live support is still loading. Please try again.";return;}
+  const sent=window.onchainAgentBridge.send(question);
+  if(sent){input.value="";if(status)status.textContent="Message sent to support. Waiting for a reply…";}
+  else if(status)status.textContent="Please sign in to message the support team.";
+  return;
+ }
  askOnchain(question);
 });
 // Quick-topic clicks are delegated so they keep working after page rerenders.
@@ -205,54 +212,17 @@ document.head.append(modalStyle);
   const tab=event.target.closest("#page-support #oc-support-agent-tab, #page-support #oc-support-ai-tab");
   if(!tab)return;
   event.preventDefault();
-  const aiPanel=byId("oc-support-mini"),agentChat=byId("oc-chat");
-  if(tab.id==="oc-support-agent-tab"){
-   agentTab?.classList.add("active");agentTab?.setAttribute("aria-selected","true");
-   aiTab?.classList.remove("active");aiTab?.setAttribute("aria-selected","false");
-   if(!agentChat||typeof window.openOnchainSupport!=="function"){
-    if(status)status.textContent="Live agent chat is loading. Please refresh and try again.";
-    return;
-   }
-   // Reuse the existing Firestore live-chat widget inside this same support dialog.
-   // No page navigation, duplicate support form, or second launcher is opened.
-   if(agentChat.parentElement!==byId("oc-support-dialog"))byId("oc-support-dialog").append(agentChat);
-   aiPanel?.setAttribute("hidden","");
-   agentChat.style.setProperty("display","flex","important");
-   agentChat.style.setProperty("position","relative","important");
-   agentChat.style.setProperty("inset","auto","important");
-   agentChat.style.setProperty("right","auto","important");
-   agentChat.style.setProperty("bottom","auto","important");
-   agentChat.style.setProperty("width","100%","important");
-   agentChat.style.setProperty("height","min(440px,55dvh)","important");
-   agentChat.style.setProperty("max-height","none","important");
-   agentChat.style.setProperty("min-height","260px","important");
-   agentChat.style.setProperty("z-index","1","important");
-   window.openOnchainSupport();
-   const agentMode=agentChat.querySelector("#oc-talk-agent-send");
-   if(agentMode)agentMode.click();
-   const liveClose=agentChat.querySelector("#oc-x");
-   if(liveClose&&!liveClose.dataset.returnToAiBound){
-    liveClose.dataset.returnToAiBound="1";
-    liveClose.addEventListener("click",()=>{
-     agentChat.classList.remove("open");
-     agentChat.style.setProperty("display","none","important");
-     aiPanel?.removeAttribute("hidden");
-     aiTab?.classList.add("active");aiTab?.setAttribute("aria-selected","true");
-     agentTab?.classList.remove("active");agentTab?.setAttribute("aria-selected","false");
-    });
-   }
-  }else{
-   aiTab?.classList.add("active");aiTab?.setAttribute("aria-selected","true");
-   agentTab?.classList.remove("active");agentTab?.setAttribute("aria-selected","false");
-   if(agentChat){
-    agentChat.classList.remove("open");
-    agentChat.style.setProperty("display","none","important");
-    agentChat.style.removeProperty("position");
-    agentChat.style.removeProperty("height");
-   }
-   aiPanel?.removeAttribute("hidden");
-   byId("oc-help-ai-input")?.focus();
-  }
+  const agent=tab.id==="oc-support-agent-tab";
+  supportMode=agent?"agent":"ai";
+  agentTab?.classList.toggle("active",agent);agentTab?.setAttribute("aria-selected",String(agent));
+  aiTab?.classList.toggle("active",!agent);aiTab?.setAttribute("aria-selected",String(!agent));
+  if(input){input.placeholder=agent?"Message OnChainSpro support…":"Search or ask anything…";input.setAttribute("aria-label",agent?"Message OnChainSpro support":"Ask AI Support");input.focus();}
+  if(agent){
+   if(typeof window.onchainAgentBridge?.open!=="function"){if(status)status.textContent="Live support is still loading. Please try again.";return;}
+   if(!agentWelcomeShown){log?.replaceChildren();addHelpBubble("You are now connected to OnChainSpro support. Send your message to the admin team here.","assistant");agentWelcomeShown=true;}
+   window.onchainAgentBridge.open();
+   if(status)status.textContent="Messages are sent directly to the support team.";
+  }else if(status)status.textContent="AI assistant is selected.";
  });
  section?.addEventListener("click",event=>{if(event.target===section)closeSupport();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&section&&!section.classList.contains("hidden"))closeSupport();});
