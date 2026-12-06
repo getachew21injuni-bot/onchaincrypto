@@ -575,7 +575,7 @@ test("Support page interaction module parses and binds only existing controls", 
 });
 
 test("Support launcher is visible only on the Home page without changing support behavior", () => {
-  const launcher = html.match(/<button id="oc-support-button"[\\s\\S]*?<\\/button>/)?.[0] || "";
+  const launcher = html.match(/<button id="oc-support-button"[\s\S]*?<\/button>/)?.[0] || "";
   assert.ok(launcher, "The existing Support launcher must remain in the page");
   assert.ok(!launcher.includes("display:flex!important"), "Visibility must be controlled by page-aware CSS, not a permanently visible inline style");
   assert.ok(html.includes('id="oc-support-home-only-visibility"'), "Home-only Support visibility rules must be present");
