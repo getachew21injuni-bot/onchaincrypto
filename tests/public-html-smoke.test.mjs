@@ -35,6 +35,17 @@ test("Admin support inbox puts the newest conversation first and displays activi
   assert.ok(supportAdmin.includes('onSnapshot(query(collection(db,"supportTickets"),limit(100))'), "The inbox must update live when a new message arrives");
 });
 
+test("Admin KYC identity documents open in the in-platform full-screen viewer", () => {
+  assert.ok(admin.includes('class="oc-kyc-image-viewer"'), "KYC details must include an in-platform document viewer");
+  assert.ok(admin.includes('data-kyc-image-index="'+index+'"'), "Both submitted ID images must open from their own preview controls");
+  assert.ok(admin.includes("viewerImage.src=item.url"), "The selected private Firestore image must be displayed in the viewer");
+  assert.ok(admin.includes("imageViewer.hidden=false"), "Opening a KYC image must reveal the in-page viewer");
+  assert.ok(admin.includes("viewerClose.addEventListener('click',hideKycImage)"), "The full-screen KYC image must have an in-platform close control");
+  assert.ok(admin.includes("event.target===imageViewer)hideKycImage()"), "Clicking outside the KYC image must close its viewer");
+  assert.ok(admin.includes("event.key==='Escape'&&!imageViewer.hidden"), "Escape must close the KYC image viewer");
+  assert.ok(!admin.includes('target="_blank" rel="noopener noreferrer">Open document'), "KYC documents must not open a separate browser tab");
+});
+
 test("Admin deposit receipts open in the in-page viewer", () => {
   assert.ok(admin.includes('class="oc-receipt-open"'), "Receipt preview must use an in-page viewer trigger");
   assert.ok(!admin.includes('target="_blank" rel="noopener noreferrer" title="Open full payment screenshot"'), "Receipt clicks must not open a separate browser tab");
