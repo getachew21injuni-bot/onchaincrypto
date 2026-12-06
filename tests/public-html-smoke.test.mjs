@@ -185,7 +185,7 @@ test("Support opens as a compact closable BIBYT-style dialog", () => {
   assert.ok(supportPage.includes("max-height:calc(100dvh - 166px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
   assert.ok(supportPage.includes('event.key==="Escape"'), "Escape must close the Support dialog");
   assert.ok(supportPage.includes('window.__ocSupportReturnPage||"home"'), "Closing Support must return to the previous page");
-  assert.ok(html.includes("support-page.js?v=20261206-shared-composer-agent-1"), "The compact dialog module must bypass cached full-page styling");
+  assert.ok(html.includes("support-page.js?v=20261206-support-panel-compact-2"), "The compact dialog module must bypass cached full-page styling");
 });
 
 test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
@@ -556,7 +556,7 @@ test("OnChainSpro Support is a compact BIBYT-style AI and agent chat", () => {
   for (const topic of ["Deposit","Withdraw","KYC","Registration"]) assert.ok(html.includes(">"+topic+"</button>"), "Missing support topic: "+topic);
   assert.ok(!html.includes("Platform services") && !html.includes("Common questions"));
   assert.ok(!html.includes('id="support-ticket-section"'));
-  assert.ok(html.includes('support-page.js?v=20261206-shared-composer-agent-1'));
+  assert.ok(html.includes('support-page.js?v=20261206-support-panel-compact-2'));
   assert.ok(supportPage.includes('window.onchainAgentBridge.open()'), "Talk to an agent must connect the shared composer to the existing private support conversation");
   assert.ok(!supportPage.includes('byId("oc-chat")') && !supportPage.includes('append(agentChat)'), "Do not render a second live-chat board");
   assert.ok(supportChat.includes("You are the OnChainSpro platform support assistant"), "AI must retain full OnChainSpro service context");
