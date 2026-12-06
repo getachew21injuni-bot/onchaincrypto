@@ -1,4 +1,5 @@
-const byId=id=>document.getElementById(id);\nlet supportMode="ai",agentWelcomeShown=false;
+const byId=id=>document.getElementById(id);
+let supportMode="ai",agentWelcomeShown=false;
 const log=byId("oc-help-ai-log"),form=byId("oc-help-ai-form"),input=byId("oc-help-ai-input"),send=byId("oc-help-ai-send"),status=byId("oc-help-ai-status");
 function addHelpBubble(text,kind="assistant",source=""){
  if(!log)return;
@@ -30,7 +31,13 @@ async function askOnchain(question){
  }catch(error){addHelpBubble("Sorry, I could not answer that right now. Please use Talk to an agent below.","assistant");if(status)status.textContent="The assistant is temporarily unavailable.";}
  finally{if(send)send.disabled=false;if(input){input.disabled=false;input.value="";input.focus();}}
 }
-window.addEventListener("onchain-agent-messages",event=>{\n if(supportMode!=="agent"||!log)return;\n const messages=Array.isArray(event.detail)?event.detail:[];log.replaceChildren();\n if(!messages.length){addHelpBubble("Your conversation with OnChainSpro support will appear here.","assistant");return;}\n for(const message of messages)addHelpBubble(message.admin?"OnChainSpro Support: "+(message.text||""):(message.text||""),message.mine?"user":"assistant");\n});\ninput?.removeAttribute("required");
+window.addEventListener("onchain-agent-messages",event=>{
+ if(supportMode!=="agent"||!log)return;
+ const messages=Array.isArray(event.detail)?event.detail:[];log.replaceChildren();
+ if(!messages.length){addHelpBubble("Your conversation with OnChainSpro support will appear here.","assistant");return;}
+ for(const message of messages)addHelpBubble(message.admin?"OnChainSpro Support: "+(message.text||""):(message.text||""),message.mine?"user":"assistant");
+});
+input?.removeAttribute("required");
 form?.addEventListener("submit",event=>{
  event.preventDefault();
  const question=String(input?.value||"").trim();
