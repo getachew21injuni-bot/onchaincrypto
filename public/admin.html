@@ -21,6 +21,7 @@
 .oc-kyc-field div{overflow-wrap:anywhere}
 .oc-kyc-docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
 .oc-kyc-docs img{display:block;width:100%;max-height:240px;object-fit:contain;background:#08111d;border-radius:10px}
+.oc-kyc-doc-preview{display:block;width:100%;padding:0;border:1px solid #36516d;border-radius:12px;background:#08111d;cursor:zoom-in;overflow:hidden}.oc-kyc-doc-preview img{display:block;width:100%;max-height:240px;object-fit:contain}.oc-kyc-doc-open{margin-top:8px;border:1px solid #527da7;border-radius:9px;padding:8px 12px;background:#1b3b5d;color:#e8f3ff;font-weight:700;cursor:zoom-in}.oc-kyc-image-viewer{position:fixed;inset:0;z-index:1002;display:grid;place-items:center;padding:clamp(10px,3vw,28px);background:rgba(2,8,18,.94);backdrop-filter:blur(8px)}.oc-kyc-image-viewer[hidden]{display:none!important}.oc-kyc-image-viewer-panel{width:min(1200px,100%);height:min(94vh,1000px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #527da7;border-radius:16px;background:#101e30;box-shadow:0 25px 90px #000c}.oc-kyc-image-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #2c4563}.oc-kyc-image-viewer-stage{flex:1;min-height:0;display:grid;place-items:center;overflow:auto;padding:12px;background:#07111f}.oc-kyc-image-viewer-stage img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}.oc-kyc-image-viewer-close{border:1px solid #526d8b;border-radius:9px;padding:8px 12px;background:#233b58;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 </style>
 <style id="oc-admin-bitcoin-gold-atmosphere">
 :root{--oc-admin-gold:#d9ad55;--oc-admin-btc:#f7931a}
@@ -1100,11 +1101,26 @@ window.adminGetLiveCollection=async function(view){
    const pretty=key=>key.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
    const valueOf=value=>value&&typeof value.toDate==='function'?value.toDate().toLocaleString():String(value);
    const fieldsHtml=fields.map(([key,value])=>'<div class="oc-kyc-field"><small>'+safeText(pretty(key))+'</small><div>'+safeText(valueOf(value))+'</div></div>').join('');
-   const docsHtml=images.length?'<h3>Submitted identity documents</h3><div class="oc-kyc-docs">'+images.map(item=>'<div><p>'+safeText(item.label)+'</p><a href="'+item.url+'" target="_blank" rel="noopener noreferrer"><img src="'+item.url+'" alt="'+safeText(item.label)+'"></a><p><a href="'+item.url+'" target="_blank" rel="noopener noreferrer">Open document</a></p></div>').join('')+'</div>':'<p class="muted">No uploaded ID images are attached. This is an older text-only submission.</p>';
+   const docsHtml=images.length?'<h3>Submitted identity documents</h3><div class="oc-kyc-docs">'+images.map((item,index)=>'<div><p>'+safeText(item.label)+'</p><button type="button" class="oc-kyc-doc-preview" data-kyc-image-index="'+index+'" aria-label="Open '+safeText(item.label)+' inside admin"><img src="'+item.url+'" alt="'+safeText(item.label)+'"></button><button type="button" class="oc-kyc-doc-open" data-kyc-image-index="'+index+'">View full document</button></div>').join('')+'</div>':'<p class="muted">No uploaded ID images are attached. This is an older text-only submission.</p>';
    const modal=document.createElement('div');modal.className='oc-kyc-modal';modal.setAttribute('role','presentation');
    modal.innerHTML='<section class="oc-kyc-dialog" role="dialog" aria-modal="true" aria-labelledby="ocKycDialogTitle"><div class="oc-kyc-dialog-head"><div><h2 id="ocKycDialogTitle" style="margin:0">KYC submission details</h2><small class="muted">Account reference: '+safeText(record.id)+'</small></div><button type="button" class="icon-btn" data-close-kyc-details aria-label="Close details">Close ✕</button></div><div class="oc-kyc-fields">'+(fieldsHtml||'<p class="muted">No additional submitted fields are available.</p>')+'</div>'+docsHtml+'</section>';
    document.body.appendChild(modal);
-   const close=()=>{modal.remove();};
+   const imageViewer=document.createElement('div');
+   imageViewer.className='oc-kyc-image-viewer';
+   imageViewer.hidden=true;
+   imageViewer.innerHTML='<section class="oc-kyc-image-viewer-panel" role="dialog" aria-modal="true" aria-label="Identity document viewer"><div class="oc-kyc-image-viewer-head"><strong data-kyc-viewer-title>Identity document</strong><button type="button" class="oc-kyc-image-viewer-close" data-kyc-viewer-close>✕ Close</button></div><div class="oc-kyc-image-viewer-stage"><img data-kyc-viewer-image alt="Full identity document"></div></section>';
+   modal.appendChild(imageViewer);
+   const viewerImage=imageViewer.querySelector('[data-kyc-viewer-image]');
+   const viewerTitle=imageViewer.querySelector('[data-kyc-viewer-title]');
+   const viewerClose=imageViewer.querySelector('[data-kyc-viewer-close]');
+   const showKycImage=index=>{const item=images[index];if(!item)return;viewerImage.src=item.url;viewerImage.alt=item.label;viewerTitle.textContent=item.label;imageViewer.hidden=false;viewerClose.focus();};
+   modal.querySelectorAll('[data-kyc-image-index]').forEach(control=>control.addEventListener('click',()=>showKycImage(Number(control.dataset.kycImageIndex))));
+   const hideKycImage=()=>{imageViewer.hidden=true;viewerImage.removeAttribute('src');};
+   viewerClose.addEventListener('click',hideKycImage);
+   imageViewer.addEventListener('click',event=>{if(event.target===imageViewer)hideKycImage();});
+   const onKycViewerKeydown=event=>{if(event.key==='Escape'&&!imageViewer.hidden){hideKycImage();viewerClose.blur();}};
+   document.addEventListener('keydown',onKycViewerKeydown);
+   const close=()=>{document.removeEventListener('keydown',onKycViewerKeydown);modal.remove();};
    modal.querySelector('[data-close-kyc-details]').addEventListener('click',close);
    modal.addEventListener('click',event=>{if(event.target===modal)close();});
    button.disabled=false;
