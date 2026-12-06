@@ -194,7 +194,7 @@ document.head.append(modalStyle);
    #page-support .oc-help-ai-log{min-height:90px!important}
  }
  `;
- document.head.append(dockStyle);
+ dockStyle.textContent+=`\n #page-support:not(.hidden)>#oc-support-dialog{width:min(390px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:min(560px,calc(100dvh - 118px - env(safe-area-inset-bottom)))!important}\n #page-support .oc-help-ai-log{min-height:85px!important}\n @media(max-width:600px){#page-support:not(.hidden)>#oc-support-dialog{width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 108px - env(safe-area-inset-bottom))!important;right:12px!important}}\n `;\n document.head.append(dockStyle);
 
  const section=byId("page-support"),close=byId("oc-support-dialog-close");
  const closeSupport=()=>{
@@ -209,8 +209,8 @@ document.head.append(modalStyle);
  const positionSupport=()=>{
   if(!dialog||!launcher)return;
   const r=launcher.getBoundingClientRect();
-  dialog.style.setProperty("right",Math.max(8,window.innerWidth-r.right)+"px","important");
-  dialog.style.setProperty("bottom",Math.max(8,window.innerHeight-r.top)+"px","important");
+  dialog.style.setProperty("right",Math.max(12,window.innerWidth-r.right)+"px","important");
+  dialog.style.setProperty("bottom",Math.max(92,window.innerHeight-r.top-38)+"px","important");
  };
  positionSupport();
  window.addEventListener("resize",positionSupport,{passive:true});
@@ -223,7 +223,7 @@ document.head.append(modalStyle);
   supportMode=agent?"agent":"ai";
   agentTab?.classList.toggle("active",agent);agentTab?.setAttribute("aria-selected",String(agent));
   aiTab?.classList.toggle("active",!agent);aiTab?.setAttribute("aria-selected",String(!agent));
-  if(input){input.placeholder=agent?"Message OnChainSpro support…":"Search or ask anything…";input.setAttribute("aria-label",agent?"Message OnChainSpro support":"Ask AI Support");input.focus();}
+  if(input){input.placeholder=agent?"Message support team…":"Type your message…";input.setAttribute("aria-label",agent?"Message support team":"Type your message");input.focus();}
   if(agent){
    if(typeof window.onchainAgentBridge?.open!=="function"){if(status)status.textContent="Live support is still loading. Please try again.";return;}
    if(!agentWelcomeShown){log?.replaceChildren();addHelpBubble("You are now connected to OnChainSpro support. Send your message to the admin team here.","assistant");agentWelcomeShown=true;}
