@@ -196,7 +196,7 @@ test("Support opens as a compact closable BIBYT-style dialog", () => {
   assert.ok(supportPage.includes("max-height:calc(100dvh - 166px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
   assert.ok(supportPage.includes('event.key==="Escape"'), "Escape must close the Support dialog");
   assert.ok(supportPage.includes('window.__ocSupportReturnPage||"home"'), "Closing Support must return to the previous page");
-  assert.ok(html.includes("support-page.js?v=20261206-support-panel-compact-2"), "The compact dialog module must bypass cached full-page styling");
+  assert.ok(html.includes("support-page.js?v=20261206-support-no-refresh-1"), "The compact dialog module must bypass cached full-page styling");
 });
 
 test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
@@ -583,6 +583,8 @@ test("Talk to an agent switches the same support input to the existing admin con
   assert.ok(supportPage.includes('supportMode=agent?"agent":"ai"'));
   assert.ok(supportPage.includes('window.onchainAgentBridge.send(question)'));
   assert.ok(supportPage.includes('onchain-agent-messages'));
+  assert.ok(supportPage.includes("lastAgentMirrorFingerprint"), "Unchanged live support messages must not rebuild the chat");
+  assert.ok(supportPage.includes("if(fingerprint===lastAgentMirrorFingerprint)return"), "Live updates must preserve the support window and scroll state");
   assert.ok(!supportPage.includes('byId("oc-chat")') && !supportPage.includes('append(agentChat)'));
   assert.ok(supportChat.includes('window.onchainAgentBridge='));
   assert.ok(supportChat.includes('new CustomEvent("onchain-agent-messages"'));
