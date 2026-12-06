@@ -567,7 +567,7 @@ test("OnChainSpro Support is a compact BIBYT-style AI and agent chat", () => {
   for (const topic of ["Deposit","Withdraw","KYC","Registration"]) assert.ok(html.includes(">"+topic+"</button>"), "Missing support topic: "+topic);
   assert.ok(!html.includes("Platform services") && !html.includes("Common questions"));
   assert.ok(!html.includes('id="support-ticket-section"'));
-  assert.ok(html.includes('support-page.js?v=20261206-support-panel-compact-2'));
+  assert.ok(html.includes('support-page.js?v=20261206-support-no-refresh-1'));
   assert.ok(supportPage.includes('window.onchainAgentBridge.open()'), "Talk to an agent must connect the shared composer to the existing private support conversation");
   assert.ok(!supportPage.includes('byId("oc-chat")') && !supportPage.includes('append(agentChat)'), "Do not render a second live-chat board");
   assert.ok(supportChat.includes("You are the OnChainSpro platform support assistant"), "AI must retain full OnChainSpro service context");
