@@ -169,7 +169,7 @@ window.onchainAgentBridge={
  open(){
   if(typeof window.openOnchainSupport==="function")window.openOnchainSupport();
   if(window.__onchainAgentMirror)return;
-  const mirror=()=>{const rows=Array.from(body.querySelectorAll("#oc-messages .oc-msg")).map(node=>({text:node.querySelector(".message-content")?.innerText||node.innerText||"",mine:node.classList.contains("mine"),admin:node.classList.contains("oc-admin-message")}));window.dispatchEvent(new CustomEvent("onchain-agent-messages",{detail:rows}));};
+  const mirror=()=>{const rows=Array.from(body.querySelectorAll("#oc-messages .oc-msg")).map(node=>({text:node.querySelector(".oc-message-content")?.innerText||node.innerText||"",mine:node.classList.contains("mine"),admin:node.classList.contains("oc-admin-message")}));window.dispatchEvent(new CustomEvent("onchain-agent-messages",{detail:rows}));};
   const observer=new MutationObserver(mirror);observer.observe(body,{childList:true,subtree:true,characterData:true});window.__onchainAgentMirror=observer;mirror();
  },
  send(message){const value=String(message||"").trim();if(!value||!user||user.isAnonymous)return false;reply.value=value;box.querySelector("#oc-send")?.click();return true;}
