@@ -31,11 +31,19 @@ async function askOnchain(question){
  }catch(error){addHelpBubble("Sorry, I could not answer that right now. Please use Talk to an agent below.","assistant");if(status)status.textContent="The assistant is temporarily unavailable.";}
  finally{if(send)send.disabled=false;if(input){input.disabled=false;input.value="";input.focus();}}
 }
+let lastAgentMirrorFingerprint="";
 window.addEventListener("onchain-agent-messages",event=>{
  if(supportMode!=="agent"||!log)return;
- const messages=Array.isArray(event.detail)?event.detail:[];log.replaceChildren();
- if(!messages.length){addHelpBubble("Your conversation with OnChainSpro support will appear here.","assistant");return;}
- for(const message of messages)addHelpBubble(message.admin?"OnChainSpro Support: "+(message.text||""):(message.text||""),message.mine?"user":"assistant");
+ const messages=Array.isArray(event.detail)?event.detail:[];
+ const fingerprint=JSON.stringify(messages.map(message=>[message.text||"",!!message.mine,!!message.admin]));
+ if(fingerprint===lastAgentMirrorFingerprint)return;
+ lastAgentMirrorFingerprint=fingerprint;
+ const nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<48;
+ const fragment=document.createDocumentFragment();
+ if(!messages.length){const bubble=document.createElement("div");bubble.className="oc-help-ai-bubble";bubble.textContent="Your conversation with OnChainSpro support will appear here.";fragment.append(bubble);}
+ else for(const message of messages){const bubble=document.createElement("div");bubble.className="oc-help-ai-bubble"+(message.mine?" is-user":"");bubble.textContent=message.admin?"OnChainSpro Support: "+(message.text||""):(message.text||"");fragment.append(bubble);}
+ log.replaceChildren(fragment);
+ if(nearBottom)log.scrollTop=log.scrollHeight;
 });
 input?.removeAttribute("required");
 form?.addEventListener("submit",event=>{
