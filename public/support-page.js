@@ -46,15 +46,16 @@ window.addEventListener("onchain-agent-messages",event=>{
  if(nearBottom)log.scrollTop=log.scrollHeight;
 });
 input?.removeAttribute("required");
-form?.addEventListener("submit",event=>{
+form?.addEventListener("submit",async event=>{
  event.preventDefault();
  const question=String(input?.value||"").trim();
  if(!question){if(status)status.textContent="Type a question or choose one of the topics above.";input?.focus();return;}
  if(supportMode==="agent"){
   if(typeof window.onchainAgentBridge?.send!=="function"){if(status)status.textContent="Live support is still loading. Please try again.";return;}
-  const sent=window.onchainAgentBridge.send(question);
-  if(sent){input.value="";if(status)status.textContent="Message sent to support. Waiting for a reply…";}
-  else if(status)status.textContent="Please sign in to message the support team.";
+  if(status)status.textContent="Sending your message…";
+  const sent=await window.onchainAgentBridge.send(question);
+  if(sent){input.value="";if(status)status.textContent="Message sent to OnChainSpro Support. You’ll see the team’s reply here."}
+  else if(status)status.textContent="Your message could not be sent. Please check your connection and try again.";
   return;
  }
  askOnchain(question);
