@@ -191,9 +191,9 @@ test("Support opens as a compact closable BIBYT-style dialog", () => {
   assert.ok(html.includes('id="oc-support-dialog"') && html.includes('role="dialog" aria-modal="true"'), "Support content must be contained in an accessible dialog");
   assert.ok(html.includes('id="oc-support-dialog-close"'), "Support dialog must show a visible close control");
   assert.ok(html.includes('if(page==="support" && currentName && currentName!=="support") window.__ocSupportReturnPage=currentName;'), "Opening Support must remember the page to return to");
-  assert.ok(supportPage.includes("#page-support:not(.hidden)>#oc-support-dialog"), "Support must render as a centered, height-limited modal instead of a full page");
-  assert.ok(supportPage.includes("max-height:min(680px,calc(100dvh - 174px - env(safe-area-inset-bottom)))"), "Desktop Support dialog must stay within a short screen");
-  assert.ok(supportPage.includes("max-height:calc(100dvh - 166px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
+  assert.ok(supportPage.includes("#page-support:not(.hidden){position:fixed!important;inset:0!important") && supportPage.includes("#page-support:not(.hidden)>.oc-support-dialog{display:block!important;position:relative"), "Support must render as a centered overlay dialog instead of a full page");
+  assert.ok(supportPage.includes("max-height:min(86dvh,820px)"), "Desktop Support dialog must stay within a height-limited viewport");
+  assert.ok(supportPage.includes("max-height:calc(100dvh - 18px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
   assert.ok(supportPage.includes('event.key==="Escape"'), "Escape must close the Support dialog");
   assert.ok(supportPage.includes('window.__ocSupportReturnPage||"home"'), "Closing Support must return to the previous page");
   assert.ok(html.includes("support-page.js?v=20261207-support-modal-1"), "The compact dialog module must bypass cached full-page styling");
@@ -587,6 +587,7 @@ test("Talk to an agent switches the same support input to the existing admin con
   assert.ok(supportPage.includes("if(fingerprint===lastAgentMirrorFingerprint)return"), "Live updates must preserve the support window and scroll state");
   assert.ok(!supportPage.includes('byId("oc-chat")') && !supportPage.includes('append(agentChat)'));
   assert.ok(supportChat.includes('window.onchainAgentBridge='));
+  assert.ok(supportChat.includes('showHome();'), "Talk to an agent must initialize the existing private conversation without opening another panel");
   assert.ok(supportChat.includes('new CustomEvent("onchain-agent-messages"'));
 });
 
