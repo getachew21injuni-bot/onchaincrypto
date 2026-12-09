@@ -347,7 +347,11 @@ test("support launcher remains visible across customer pages and opens the agent
   assert.ok(supportChat.includes('if(u&&!u.isAnonymous)offT=onSnapshot'), "Only signed-in accounts should subscribe to their support conversations");
   assert.ok(supportChat.includes('source:"website-chat"'), "Signed-in support tickets must retain the existing admin inbox source");
   assert.ok(supportChat.includes('function syncHomeVisibility(){btn.style.display="flex";'), "The support launcher must remain visible across customer pages");
-  assert.ok(supportChat.includes('function openChat(){box.classList.add("open");showHome()}'), "The support chat must open without a Home-only route restriction");
+  assert.ok(supportChat.includes('function openChat(){box.classList.add("open");markSupportMessagesRead();showHome()}'), "Opening Support must mark admin replies as read");
+  assert.ok(supportChat.includes("function refreshSupportUnread()"), "The Support launcher must show unread admin replies");
+  assert.ok(supportChat.includes("function markSupportMessagesRead()"), "Support read receipts must be saved to the ticket");
+  assert.ok(supportChat.includes("lastAdminMessageAt") && supportChat.includes("customerReadAt"), "Unread state must compare admin and customer read timestamps");
+  assert.ok(html.includes('filter(item=>item.kind!=="support_reply")'), "Support replies must not appear in Notifications");
   assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("onchainsprosupport@gmail.com"), "The support chat must contain no direct email contact");
   assert.ok(admin.includes("mailto:onchainsprosupport@gmail.com"), "Direct email support must remain available in the Admin Email section");
   assert.ok(!supportChat.includes("ocSubmitGuestSupport"), "The old separate visitor ticket workflow must not be used");
