@@ -13192,8 +13192,7 @@ html:not(.oc-light-theme) body main #page-home .oc-home-roadmap .oc-visitor-prod
 </body>
 </html>
 
-<style id="oc-support-home-only-visibility">
-/* Keep the existing Support launcher and handlers intact; show it only on the signed-in Home page. */
-#oc-support-button{display:none!important}
-body:has(main > #page-home:not(.hidden)) #oc-support-button{display:flex!important}
+<style id="oc-support-launcher-visibility">
+/* Keep Support reachable from every signed-in customer page. */
+#oc-support-button{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 </style>
