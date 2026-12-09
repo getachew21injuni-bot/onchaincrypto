@@ -471,3 +471,39 @@ describe("notification read-state persistence", () => {
     assert.match(source, /This notification could not be marked as read/);
   });
 });
+
+
+describe("private support message editing permissions", () => {
+  it("allows each verified sender to edit only their own message", async () => {
+    const customer = testEnv.authenticatedContext("sender").firestore();
+    const admin = adminDb();
+    const ticketId = "support-edit-permissions";
+    await testEnv.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), "supportTickets", ticketId), {
+        ownerUid: "sender", status: "open", source: "in-app"
+      });
+      await setDoc(doc(context.firestore(), "supportTickets", ticketId, "messages", "customer-message"), {
+        senderUid: "sender", senderRole: "customer", text: "Original customer text"
+      });
+      await setDoc(doc(context.firestore(), "supportTickets", ticketId, "messages", "admin-message"), {
+        senderUid: "admin", senderRole: "admin", text: "Original admin text"
+      });
+    });
+    await assertSucceeds(updateDoc(doc(customer, "supportTickets", ticketId, "messages", "customer-message"), {
+      text: "Edited customer text", editedAt: serverTimestamp(), editedBy: "sender"
+    }));
+    await assertFails(updateDoc(doc(customer, "supportTickets", ticketId, "messages", "admin-message"), {
+      text: "Customer changing admin text", editedAt: serverTimestamp(), editedBy: "sender"
+    }));
+    await assertSucceeds(updateDoc(doc(admin, "supportTickets", ticketId, "messages", "admin-message"), {
+      text: "Edited admin text", editedAt: serverTimestamp(), editedBy: "admin"
+    }));
+    await assertFails(updateDoc(doc(admin, "supportTickets", ticketId, "messages", "customer-message"), {
+      text: "Admin changing customer text", editedAt: serverTimestamp(), editedBy: "admin"
+    }));
+    const other = testEnv.authenticatedContext("recipient").firestore();
+    await assertFails(updateDoc(doc(other, "supportTickets", ticketId, "messages", "customer-message"), {
+      text: "Other user edit", editedAt: serverTimestamp(), editedBy: "recipient"
+    }));
+  });
+});
