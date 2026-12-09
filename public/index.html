@@ -2040,6 +2040,16 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
       <details class="panel profile-menu-section" id="profileAccountSection" open>
         <summary><img id="ocProfileSectionAvatar" class="profile-menu-icon oc-profile-avatar-menu" src="/icons/onchainspro-profile.svg" alt="Onchain profile picture"><span class="profile-menu-copy"><strong>Account</strong><small>Manage your profile</small></span><span class="profile-menu-chevron">⌄</span></summary>
         <div class="profile-menu-content">
+          <div class="panel about-section" id="ocProfileIdentityCard" style="margin:12px 0;padding:16px">
+            <div style="display:flex;align-items:center;gap:14px;min-width:0">
+              <img id="ocProfileIdentityAvatar" src="/icons/onchainspro-profile.svg" alt="Profile" style="width:58px;height:58px;flex:0 0 58px;border-radius:50%;object-fit:cover;border:2px solid rgba(245,197,66,.55);background:#071426">
+              <div style="min-width:0;display:flex;flex-direction:column;gap:4px">
+                <strong id="ocProfileIdentityName" style="font-size:17px;overflow-wrap:anywhere">Your account</strong>
+                <span id="ocProfileIdentityEmail" class="muted tiny" style="overflow-wrap:anywhere">Signed-in email</span>
+                <small class="muted tiny" style="overflow-wrap:anywhere">UID: <strong id="ocProfileIdentityUid"></strong></small>
+              </div>
+            </div>
+          </div>
           <div class="panel about-section" id="ocUserProfileSummary" style="margin:12px 0;padding:14px">
             <h3 class="feature-heading">Your account information</h3>
             <p class="muted tiny" id="ocProfileSummaryIntro">Private to your account.</p>
@@ -3435,20 +3445,27 @@ function ocEscapeProfileText(value) {
 function renderOwnProfileSummary(user, saved = {}) {
   const grid = document.getElementById("ocProfileSummaryGrid");
   const intro = document.getElementById("ocProfileSummaryIntro");
+  const identityName = document.getElementById("ocProfileIdentityName");
+  const identityEmail = document.getElementById("ocProfileIdentityEmail");
+  const identityUid = document.getElementById("ocProfileIdentityUid");
   if (!grid || !intro) return;
   if (!user?.uid) {
     intro.textContent = "Sign in to view your personal account information.";
     grid.innerHTML = "";
+    if (identityName) identityName.textContent = "Your account";
+    if (identityEmail) identityEmail.textContent = "";
+    if (identityUid) identityUid.textContent = "";
     return;
   }
   const fullName = String(saved.displayName || [saved.firstName, saved.lastName].filter(Boolean).join(" ") || user.displayName || "").trim();
+  if (identityName) identityName.textContent = fullName || "OnChainSpro account";
+  if (identityEmail) identityEmail.textContent = user.email || "Email not available";
+  if (identityUid) identityUid.textContent = user.uid;
   const created = user.metadata?.creationTime || saved.createdAt || "";
   const memberSince = created && !Number.isNaN(new Date(created).getTime())
     ? new Date(created).toLocaleDateString(undefined, {year:"numeric",month:"short",day:"numeric"})
     : "Not available";
   const fields = [
-    ["Full name", fullName || "Not added"],
-    ["Email", user.email || saved.email || "Not provided"],
     ["Phone", saved.phone || saved.phoneNumber || user.phoneNumber || "Not added"],
     ["Country", saved.country || "Not added"],
     ["Date of birth", saved.dateOfBirth || saved.dob || "Not added"],
@@ -3456,7 +3473,6 @@ function renderOwnProfileSummary(user, saved = {}) {
     ["Address", saved.address || "Not added"],
     ["Account status", user.emailVerified ? "Active · Email verified" : "Active · Signed in"],
     ["Member since", memberSince],
-    ["User ID", user.uid]
   ];
   intro.textContent = "This information belongs to the account currently signed in. Other users cannot see or edit it.";
   grid.innerHTML = fields.map(([label,value]) =>
@@ -3470,7 +3486,7 @@ let ocCurrentAvatarDataUrl = "";
 let ocPendingAvatarDataUrl;
 function updateProfileAvatarDisplay(value) {
  const src=typeof value==="string"&&value.startsWith("data:image/")?value:"/icons/onchainspro-profile.svg";
- ["ocProfileAvatarPreview","ocProfileSectionAvatar","ocProfileMenuAvatar","ocHomeGreetingAvatar"].forEach(id=>{const img=document.getElementById(id);if(img)img.src=src;});
+ ["ocProfileAvatarPreview","ocProfileSectionAvatar","ocProfileIdentityAvatar","ocProfileMenuAvatar","ocHomeGreetingAvatar"].forEach(id=>{const img=document.getElementById(id);if(img)img.src=src;});
  const homePicker=document.getElementById("ocHomeAvatarPicker");
  const signedInUser=auth.currentUser||window.onchaincryptoCurrentUser||window.ocFirebaseAuth?.currentUser||null;
  if(homePicker)homePicker.style.setProperty("display",signedInUser?"inline-flex":"none","important");
