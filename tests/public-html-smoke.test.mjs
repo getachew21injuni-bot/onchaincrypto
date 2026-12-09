@@ -14,7 +14,18 @@ const admin = await readFile("public/admin.html", "utf8");
 const serverTrades = await readFile("public/server-trades.js", "utf8");
 const tradeEngine = await readFile("workers/onchainspro-wallet-api-v2/trade-engine.js", "utf8");
 const tradeWorker = await readFile("workers/onchainspro-wallet-api-v2/worker.js", "utf8");
+const userAccountHistory = await readFile("public/user-account-history.js", "utf8");
 
+
+test("Admin user details show each customer's completed trading profit and loss", () => {
+  const accountHistoryModule = userAccountHistory.replace(/^import.*$/gm, "");
+  assert.doesNotThrow(() => new Script(accountHistoryModule, { filename: "public/user-account-history.js" }));
+  assert.ok(admin.includes("await import('./user-account-history.js')"), "Admin user details must load the account-history module when opened");
+  assert.ok(userAccountHistory.includes('getAll("tradeLedger","uid",uid)'), "The selected user's server trade ledger must be read");
+  assert.ok(userAccountHistory.includes("Total trading profit") && userAccountHistory.includes("Total trading losses") && userAccountHistory.includes("Net earnings"), "Admin must display gross profit, gross loss and net earnings");
+  assert.ok(userAccountHistory.includes("completedEarnings"), "Only completed trades with recorded P/L are included");
+  assert.ok(userAccountHistory.includes("This report is read-only"), "The earnings view must not modify customer funds");
+});
 
 test("Admin activity records signed-in page views, button clicks, and every restored Quick Trade result once", () => {
   assert.ok(html.includes('id="oc-complete-user-activity-tracking"'), "Expected one delegated user activity tracker");
