@@ -259,10 +259,16 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 3000
           && request.resource.data.keys().hasOnly(['senderUid','senderRole','senderName','text','createdAt'])
         );
-        allow update: if isAdmin() && resource.data.senderRole == 'admin'
+        allow update: if (
+          isAdmin() && resource.data.senderRole == 'admin'
+          || ticketOwner() && resource.data.senderRole == 'customer'
+        )
+          && resource.data.senderUid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','senderName','editedAt','editedBy'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasAll(['text','editedAt','editedBy'])
           && request.resource.data.text is string && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 3000
+          && request.resource.data.editedAt == request.time
           && request.resource.data.editedBy == request.auth.uid;
         allow delete: if isAdmin() && resource.data.senderRole == 'admin';
       }
