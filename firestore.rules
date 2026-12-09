@@ -575,6 +575,13 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Completed trading results are written by trusted server code only.
+    // Verified administrators may read them for per-user earnings reports.
+    match /tradeLedger/{tradeId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
     // All other collections remain closed by default.
     match /{document=**} {
       allow read, write: if false;
