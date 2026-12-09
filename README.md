@@ -42,7 +42,7 @@ The production domain `onchainspro.com` must be connected and verified under Fir
 - Firebase Authentication and Firestore support account features and per-account trade-state persistence. Verify each live workflow before relying on it.
 - Quick Trade records outcomes in the platform account ledger using market prices. It does not place orders on an external exchange.
 - Platform balances are account records; they are not, by themselves, proof of funds held in on-chain custody or of a confirmed blockchain transfer.
-- Support contact shown in the current Firebase app: `support@onchainspro.com`.
+- Support contact shown in the current Firebase app: `onchainsprosupport@gmail.com`.
 
 ## Security: rotate any exposed service-account key
 
