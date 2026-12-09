@@ -621,13 +621,11 @@ test("Support page interaction module parses and binds only existing controls", 
   assert.ok(supportPage.includes('window.onchainAskSupport(q)'), "The page must call the shared assistant module");
 });
 
-test("Support launcher is visible only on the Home page without changing support behavior", () => {
+test("Support launcher stays available across customer pages without changing chat behavior", () => {
   const launcher = html.match(/<button id="oc-support-button"[\s\S]*?<\/button>/)?.[0] || "";
   assert.ok(launcher, "The existing Support launcher must remain in the page");
-  assert.ok(!launcher.includes("display:flex!important"), "Visibility must be controlled by page-aware CSS, not a permanently visible inline style");
-  assert.ok(html.includes('id="oc-support-home-only-visibility"'), "Home-only Support visibility rules must be present");
-  assert.ok(html.includes('body:has(main > #page-home:not(.hidden)) #oc-support-button{display:flex!important}'), "Support must be visible on Home");
-  assert.ok(html.includes('#oc-support-button{display:none!important}'), "Support must be hidden by default on every other page");
+  assert.ok(html.includes('id="oc-support-launcher-visibility"'), "Support launcher visibility rules must be present");
+  assert.ok(html.includes('#oc-support-button{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}'), "Support must remain reachable across customer pages");
   assert.ok(html.includes('id="oc-support-launcher-route"'), "The existing Support navigation handler must remain intact");
   assert.ok(supportChat.includes('box.id="oc-chat"'), "The existing live chat must remain intact");
   assert.ok(supportChat.includes("window.onchainAskSupport=async function(question)"), "The existing AI support connection must remain intact");
