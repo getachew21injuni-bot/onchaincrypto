@@ -41,6 +41,16 @@ test("Admin Trades view uses the secure administrator-only Worker endpoint and s
   assert.ok(html.includes("kind:'conversion'") && html.includes("state.history.unshift(item)"), "Conversion history must be persisted with the cloud wallet state");
 });
 
+test("Admin user details show server-backed wallet and completed trading earnings without changing balances", () => {
+  assert.ok(tradeWorker.includes("async function adminAccountHistory(env, claims, uid)"), "Worker must provide a user-specific account history endpoint");
+  assert.ok(tradeWorker.includes('url.pathname === "/v1/admin/account-history"'), "Account history must be served by the wallet Worker");
+  assert.ok(tradeWorker.includes('listForUser("tradeLedger")'), "Earnings must use the selected user's completed server trade ledger");
+  assert.ok(tradeWorker.includes("readWallet(access, uid)"), "Account details must read the canonical wallet");
+  assert.ok(admin.includes("oc-user-details-action"), "Users list must provide a wallet and earnings details action");
+  assert.ok(admin.includes("Total trading profit") && admin.includes("Total trading losses") && admin.includes("Net earnings"), "User details must summarize profits, losses and net earnings");
+  assert.ok(admin.includes("This report is read-only"), "The earnings report must remain read-only");
+});
+
 test("email, Google, phone, and registration login routing is owned by the central Firebase auth observer", () => {
   const emailStart = html.indexOf('document.getElementById("signInForm").addEventListener("submit"');
   const emailEnd = html.indexOf('document.getElementById("verifyPhoneCodeBtn").addEventListener("click"', emailStart);
