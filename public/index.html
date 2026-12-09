@@ -3850,7 +3850,9 @@ async function openHomeAfterAuth() {
   window.ocSetAuthScreenVisibility?.(true);
   const user=auth.currentUser||window.onchaincryptoCurrentUser||null;
   const gate=user?await window.ocReadKycGate(user):{allowed:true,status:"signed_out"};
-  const routeNames = new Set(["home","markets","trade","browser","wallet","deposit","withdraw","transfer","convert","history","profile","financial","kyc","notifications","support","admin","copytrading"]);
+  // Support is an explicit user destination, never an automatic post-login or restored-hash destination.
+  // Its click handler navigates to Support after auth readiness has completed.
+  const routeNames = new Set(["home","markets","trade","browser","wallet","deposit","withdraw","transfer","convert","history","profile","financial","kyc","notifications","admin","copytrading"]);
   const pendingPage = String(window.ocPendingPage || "").replace(/^#/, "").toLowerCase();
   window.ocPendingPage = null;
   const hashPage = String(location.hash || "").replace(/^#/, "").toLowerCase();
