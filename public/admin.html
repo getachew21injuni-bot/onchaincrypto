@@ -1188,6 +1188,9 @@ window.adminShowUserWalletDetails=async function(uid){
  const body=byId('detailBody');
  if(!uid){body.textContent='Missing user UID.';return;}
  // The complete read-only account-history implementation is loaded from its own module.
+ if(typeof window.__ocLoadCompleteAccountHistory!=='function'){
+  await import('./user-account-history.js');
+ }
  if(typeof window.__ocLoadCompleteAccountHistory==='function'){
   return window.__ocLoadCompleteAccountHistory(uid);
  }
