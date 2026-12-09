@@ -560,37 +560,3 @@ export const adminSetUserAccess = onCall(
   }
 );
 
-/**
- * Persist a friendly first-contact greeting in the customer's support thread.
- * The ticket flag and reply are committed together so retries cannot duplicate it.
- */
-export const supportGreetingReply = onDocumentCreated(
-  "supportTickets/{ticketId}/messages/{messageId}",
-  async (event) => {
-    const message = event.data?.data();
-    if (!message || message.senderRole !== "customer") return;
-    const incoming = String(message.text || "").trim();
-    if (!/^(hi|hey|hello|good morning|good afternoon|good evening)[!.?,\s]*$/i.test(incoming)) return;
-
-    const ticketRef = db.collection("supportTickets").doc(event.params.ticketId);
-    const replyRef = ticketRef.collection("messages").doc();
-    const greeting = "Hey! What can I help you with today?";
-    await db.runTransaction(async (transaction) => {
-      const ticket = await transaction.get(ticketRef);
-      if (!ticket.exists || ticket.data()?.welcomeReplySent === true) return;
-      transaction.update(ticketRef, {
-        welcomeReplySent: true,
-        updatedAt: FieldValue.serverTimestamp(),
-        lastMessage: greeting,
-      });
-      transaction.set(replyRef, {
-        senderUid: "support-system",
-        senderRole: "admin",
-        senderName: "OnChainSpro Support",
-        text: greeting,
-        createdAt: FieldValue.serverTimestamp(),
-        automated: true,
-      });
-    });
-  }
-);
