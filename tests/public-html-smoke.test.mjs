@@ -89,6 +89,11 @@ test("confirmed email login routes to Home once Firebase returns a credential", 
   assert.ok(emailHandler.includes("window.onchaincryptoCurrentUser = signedInUser;"), "The confirmed user must be shared with the page router");
   assert.ok(emailHandler.includes("openHomeAfterAuth();"), "A successful email login must route to Home immediately");
   assert.ok(html.includes("if (user) { openHomeAfterAuth(); }"), "The central observer must remain the session-restoration fallback");
+  const authRouterStart = html.indexOf("async function openHomeAfterAuth()");
+  const authRouter = html.slice(authRouterStart, authRouterStart + 2400);
+  assert.ok(authRouter.includes("Support is an explicit user destination, never an automatic post-login or restored-hash destination."), "Support must not be opened automatically after login or session restoration");
+  assert.match(authRouter, /const routeNames = new Set\(\[[^\]]*\]\);/, "The auth router must retain its explicit destination allowlist");
+  assert.ok(!authRouter.match(/const routeNames = new Set\(\[[^\]]*"support"/), "Support must be excluded from automatic auth destinations");
   assert.ok(!html.includes('id="oc-logout-independent-click-fallback"'), "Do not add a second logout click handler");
 });
 test("legacy GitHub Pages entry redirects to the Firebase production site", () => {
