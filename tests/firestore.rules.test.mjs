@@ -326,6 +326,23 @@ describe("per-account trade wallet persistence", () => {
 });
 
 
+describe("administrator trading earnings visibility", () => {
+  it("allows verified admins to read completed trade results and blocks all client writes", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "tradeLedger/trade-1"), {
+        uid: "sender", pnlUSDT: 12.5, status: "completed"
+      });
+    });
+    const admin = adminDb();
+    const results = await assertSucceeds(getDocs(collection(admin, "tradeLedger")));
+    assert.equal(results.size, 1);
+    await assertFails(getDocs(collection(testEnv.authenticatedContext("sender").firestore(), "tradeLedger")));
+    await assertFails(setDoc(doc(admin, "tradeLedger/trade-2"), {
+      uid: "sender", pnlUSDT: 99, status: "completed"
+    }));
+  });
+});
+
 describe("per-account profile avatar storage", () => {
   it("allows an account to save its own avatar and blocks changes to another profile", async () => {
     const ownerDb = testEnv.authenticatedContext("sender").firestore();
