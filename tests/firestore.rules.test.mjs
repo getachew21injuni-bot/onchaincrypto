@@ -241,7 +241,8 @@ describe("administrator-initiated private support messages", () => {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       lastMessage: "Your account update is ready.",
-      source: "admin-direct"
+      source: "admin-direct",
+      lastAdminMessageAt: serverTimestamp()
     }));
     await assertSucceeds(setDoc(doc(admin, "supportTickets", ticketId, "messages", "admin-message"), {
       senderUid: "admin",
@@ -254,6 +255,7 @@ describe("administrator-initiated private support messages", () => {
     const recipient = testEnv.authenticatedContext("recipient").firestore();
     const savedTicket = await assertSucceeds(getDoc(doc(recipient, "supportTickets", ticketId)));
     assert.equal(savedTicket.data().ownerUid, "recipient");
+    await assertSucceeds(updateDoc(doc(recipient, "supportTickets", ticketId), { customerReadAt: serverTimestamp() }));
     const messages = await assertSucceeds(getDocs(collection(recipient, "supportTickets", ticketId, "messages")));
     assert.equal(messages.size, 1);
     await assertSucceeds(setDoc(doc(recipient, "supportTickets", ticketId, "messages", "customer-reply"), {

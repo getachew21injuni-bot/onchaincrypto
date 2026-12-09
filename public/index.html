@@ -9014,7 +9014,7 @@ function renderUserNotifications(user){
  accountNotificationRows=[];marketAlertRows=[];marketAlertReadRows=[];pendingNotificationReadKeys.clear();notificationReadError="";openedNotificationKey=null;marketAlertsInitialized=false;accountNotificationsInitialized=false;const badge=byId("ocNotificationCount");if(badge){badge.textContent="0";badge.hidden=true;}if(!notificationHost)return;
  if(!user){notificationHost.innerHTML="<div class=\"notice\">Sign in to receive market and account notifications.</div>";return;}
  notificationHost.innerHTML="<div class=\"panel\">Loading your notifications…</div>";
- stopUserNotifications=onSnapshot(collection(db,"userNotifications",user.uid,"items"),snap=>{if(accountNotificationsInitialized)snap.docChanges().filter(change=>change.type==="added").forEach(change=>showAccountNotificationToast(change.doc.data()||{}));accountNotificationsInitialized=true;accountNotificationRows=snap.docs.map(d=>({id:d.id,...d.data()}));paintNotifications();},error=>{notificationHost.innerHTML="<div class=\"notice\">Could not load account notifications ("+esc(error.code||"connection error")+").</div>";});
+ stopUserNotifications=onSnapshot(collection(db,"userNotifications",user.uid,"items"),snap=>{if(accountNotificationsInitialized)snap.docChanges().filter(change=>change.type==="added"&&(change.doc.data()||{}).kind!=="support_reply").forEach(change=>showAccountNotificationToast(change.doc.data()||{}));accountNotificationsInitialized=true;accountNotificationRows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.kind!=="support_reply");paintNotifications();},error=>{notificationHost.innerHTML="<div class=\"notice\">Could not load account notifications ("+esc(error.code||"connection error")+").</div>";});
  stopMarketAlerts=onSnapshot(collection(db,"marketAlerts"),snap=>{if(marketAlertsInitialized)snap.docChanges().filter(change=>change.type==="added").forEach(change=>{const alert=change.doc.data()||{};if(["bullish","bearish"].includes(alert.kind))showMarketAlertToast(alert);});marketAlertsInitialized=true;marketAlertRows=snap.docs.map(d=>({id:d.id,...d.data()}));paintNotifications();},error=>{console.warn("Market alerts could not be loaded:",error.code||error);if(!accountNotificationRows.length)notificationHost.innerHTML="<div class=\"notice\">Market notifications are temporarily unavailable.</div>";});
  stopMarketAlertReads=onSnapshot(collection(db,"userNotificationReads",user.uid,"items"),snap=>{marketAlertReadRows=snap.docs.map(d=>({id:d.id,...d.data()}));marketAlertReadRows.forEach(row=>{if(row.readAt)pendingNotificationReadKeys.delete((row.id.startsWith("account_")?"account:":"market:")+(row.id.startsWith("account_")?row.id.slice(8):row.id));});paintNotifications();},error=>console.warn("Market notification read states could not be loaded:",error?.code||error));
 }
@@ -13192,8 +13192,7 @@ html:not(.oc-light-theme) body main #page-home .oc-home-roadmap .oc-visitor-prod
 </body>
 </html>
 
-<style id="oc-support-home-only-visibility">
-/* Keep the existing Support launcher and handlers intact; show it only on the signed-in Home page. */
-#oc-support-button{display:none!important}
-body:has(main > #page-home:not(.hidden)) #oc-support-button{display:flex!important}
+<style id="oc-support-launcher-visibility">
+/* Keep Support reachable from every signed-in customer page. */
+#oc-support-button{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 </style>
