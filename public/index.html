@@ -7035,15 +7035,6 @@ function makeButton(label,detail,status,active,onClick){
 function renderMessages(host,snapshot,adminView,ticket){
  if(!host)return;host.replaceChildren();
  const rows=snapshot.docs.map(item=>({id:item.id,...(item.data()||{})})).sort((a,b)=>timeValue(a.createdAt)-timeValue(b.createdAt));
- // A short customer-side greeting is rendered locally; no Cloud Function or paid
- // server trigger is needed, and it is never written as a fake admin message.
- const first=rows[0];
- const isGreeting=!!first&&first.senderRole==="customer"&&/^(hi|hey|hello|good morning|good afternoon|good evening)[!.?,\\s]*$/i.test(String(first.text||"").trim());
- if(!adminView&&isGreeting){
-  const greeting=document.createElement("div");greeting.style.cssText="padding:10px 12px;margin:8px 0;border-radius:10px;background:#123b36;border:1px solid var(--line);";
-  const greetingHead=document.createElement("div");greetingHead.className="muted tiny";greetingHead.textContent="OnChainSpro Support · Just now";greeting.appendChild(greetingHead);
-  const greetingBody=document.createElement("div");greetingBody.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:5px";greetingBody.textContent="Hello! How can we help?";greeting.appendChild(greetingBody);host.appendChild(greeting);
- }
  if(!rows.length){const empty=document.createElement("p");empty.className="muted tiny";empty.textContent="No messages in this conversation yet.";host.appendChild(empty);return;}
  rows.forEach(row=>{
   const card=document.createElement("div");card.style.cssText="padding:10px 12px;margin:8px 0;border-radius:10px;background:"+(row.senderRole==="admin"?"#123b36":"#142943")+";border:1px solid var(--line);";
@@ -7122,8 +7113,10 @@ byId("sendSupportEmail")?.addEventListener("click",async()=>{
  if(!details){setText("supportMessage","Please describe the issue before sending.");byId("supportDetails")?.focus();return;}
  const finalSubject=(topic+": "+subject).slice(0,100),button=byId("sendSupportEmail");button.disabled=true;setText("supportMessage","Sending your request securely…");
  try{
-  const ticketRef=await addDoc(collection(db,"supportTickets"),{ownerUid:currentUser.uid,customerEmail:currentUser.email||"",customerName:currentUser.displayName||"",subject:finalSubject,status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:details,source:"in-app"});
-  await addDoc(collection(db,"supportTickets",ticketRef.id,"messages"),{senderUid:currentUser.uid,senderRole:"customer",senderName:currentUser.displayName||currentUser.email||"Customer",text:details,createdAt:serverTimestamp()});byId("supportSubject").value="";byId("supportDetails").value="";setText("supportMessage","Your support request is saved. You can read replies in My support conversations below.");
+  const ticketRef=doc(collection(db,"supportTickets")),messageRef=doc(collection(db,"supportTickets",ticketRef.id,"messages")),batch=writeBatch(db);
+  batch.set(ticketRef,{ownerUid:currentUser.uid,customerEmail:currentUser.email||"",customerName:currentUser.displayName||"",subject:finalSubject,status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:details,source:"in-app"});
+  batch.set(messageRef,{senderUid:currentUser.uid,senderRole:"customer",senderName:currentUser.displayName||currentUser.email||"Customer",text:details,createdAt:serverTimestamp()});
+  await batch.commit();byId("supportSubject").value="";byId("supportDetails").value="";setText("supportMessage","Message sent to Onchain Support. You can continue the conversation in My support conversations below.");
  }catch(error){console.error("In-app support ticket submission failed:",error);setText("supportMessage","Could not send your request ("+(error.code||"connection error")+"). Please try again.");}
  finally{button.disabled=false;}
 });

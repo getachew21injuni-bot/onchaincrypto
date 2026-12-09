@@ -227,6 +227,67 @@ describe("private account notification rules", () => {
   });
 });
 
+describe("customer-initiated private two-way support messages", () => {
+  it("lets a customer start a direct message, the admin reply, and only that customer continue the conversation", async () => {
+    const customer = testEnv.authenticatedContext("sender").firestore();
+    const ticketId = "customer-started-support";
+    const ticketRef = doc(customer, "supportTickets", ticketId);
+    await assertSucceeds(setDoc(ticketRef, {
+      ownerUid: "sender",
+      customerEmail: "sender@example.com",
+      customerName: "Sender",
+      subject: "General support",
+      status: "open",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      lastMessage: "I need help with my account.",
+      source: "in-app"
+    }));
+    await assertSucceeds(setDoc(doc(customer, "supportTickets", ticketId, "messages", "customer-first"), {
+      senderUid: "sender",
+      senderRole: "customer",
+      senderName: "Sender",
+      text: "I need help with my account.",
+      createdAt: serverTimestamp()
+    }));
+
+    const admin = adminDb();
+    const adminTicket = await assertSucceeds(getDoc(doc(admin, "supportTickets", ticketId)));
+    assert.equal(adminTicket.data().ownerUid, "sender");
+    const incoming = await assertSucceeds(getDocs(collection(admin, "supportTickets", ticketId, "messages")));
+    assert.equal(incoming.size, 1);
+    assert.equal(incoming.docs[0].data().senderRole, "customer");
+
+    await assertSucceeds(setDoc(doc(admin, "supportTickets", ticketId, "messages", "admin-reply"), {
+      senderUid: "admin",
+      senderRole: "admin",
+      senderName: "Onchain Support",
+      text: "We can help with that.",
+      createdAt: serverTimestamp()
+    }));
+    await assertSucceeds(updateDoc(doc(admin, "supportTickets", ticketId), {
+      lastMessage: "We can help with that.",
+      updatedAt: serverTimestamp(),
+      status: "in_progress"
+    }));
+
+    const customerMessages = await assertSucceeds(getDocs(collection(customer, "supportTickets", ticketId, "messages")));
+    assert.equal(customerMessages.size, 2);
+    assert.equal(customerMessages.docs.find(item => item.id === "admin-reply").data().senderRole, "admin");
+    await assertSucceeds(setDoc(doc(customer, "supportTickets", ticketId, "messages", "customer-follow-up"), {
+      senderUid: "sender",
+      senderRole: "customer",
+      senderName: "Sender",
+      text: "Thank you for replying.",
+      createdAt: serverTimestamp()
+    }));
+
+    const otherCustomer = testEnv.authenticatedContext("recipient").firestore();
+    await assertFails(getDoc(doc(otherCustomer, "supportTickets", ticketId)));
+    await assertFails(getDocs(collection(otherCustomer, "supportTickets", ticketId, "messages")));
+  });
+});
+
 describe("administrator-initiated private support messages", () => {
   it("lets the verified admin message one registered user and lets only that user reply", async () => {
     const admin = adminDb();
