@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { createHash } from "node:crypto";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { setGlobalOptions } from "firebase-functions/v2";
@@ -141,9 +142,8 @@ export const createDepositRequest = onCall(
       asset,
       network,
       amount,
-      depositAddress,
-      transactionHash: transactionHash || "",
       depositAddress: depositAddress || "",
+      transactionHash: transactionHash || "",
       receiptImage: receiptImage || "",
       receiptFileName: receiptFileName || "",
       status: "pending",
