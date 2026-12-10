@@ -1091,6 +1091,55 @@ async function adminWalletAdjustment(env, claims, body) {
    return json({ ok: true, uid, asset, balance: nextBalance, assetBalance: after, requestId, ledger: "walletLedger/" + requestId });
 }
 
+async function submitDepositRequest(env, claims, body) {
+   const uid = typeof claims.sub === "string" ? claims.sub.trim() : "";
+   const asset = typeof body.asset === "string" ? body.asset.trim().toUpperCase() : "";
+   const network = typeof body.network === "string" ? body.network.trim() : "";
+   const amount = Number(body.amount);
+   const depositAddress = typeof body.depositAddress === "string" ? body.depositAddress.trim().slice(0, 500) : "";
+   const transactionHash = typeof body.transactionHash === "string" ? body.transactionHash.trim().slice(0, 180) : "";
+   const receiptImage = typeof body.receiptImage === "string" ? body.receiptImage : "";
+   const receiptFileName = typeof body.receiptFileName === "string" ? body.receiptFileName.trim().slice(0, 120) : "";
+   if (!/^[A-Za-z0-9_-]{16,128}$/.test(uid) || !/^[A-Z0-9]{2,12}$/.test(asset) ||
+       !network || network.length > 60 || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000 ||
+       (transactionHash && !/^[A-Za-z0-9_-]{1,180}$/.test(transactionHash)) ||
+       (receiptImage && (!receiptImage.startsWith("data:image/") || receiptImage.length > 760000))) {
+      return json({ error: "Choose an asset and network and enter a valid amount. Reference and screenshot are optional." }, 400);
+   }
+   const access = await serviceToken(env);
+   const profile = await readFirestoreDocument(access, "users", uid);
+   if (!profile) return json({ error: "Customer account was not found." }, 404);
+   const requestId = crypto.randomUUID().replace(/-/g, "");
+   const now = new Date().toISOString();
+   const name = `projects/${PROJECT_ID}/databases/(default)/documents/depositRequests/${requestId}`;
+   const fields = {
+      uid: toFirestore(uid),
+      email: toFirestore(String(claims.email || "").slice(0, 180)),
+      asset: toFirestore(asset),
+      network: toFirestore(network),
+      amount: toFirestore(amount),
+      depositAddress: toFirestore(depositAddress),
+      transactionHash: toFirestore(transactionHash),
+      receiptImage: toFirestore(receiptImage),
+      receiptFileName: toFirestore(receiptFileName),
+      status: toFirestore("pending"),
+      source: toFirestore("manual-request"),
+      createdAt: { timestampValue: now },
+      reviewedAt: { nullValue: null },
+      reviewedBy: { nullValue: null }
+   };
+   const response = await fetch(ROOT + ":commit", {
+      method: "POST",
+      headers: { authorization: "Bearer " + access, "content-type": "application/json" },
+      body: JSON.stringify({ writes: [{ update: { name, fields }, currentDocument: { exists: false } }] })
+   });
+   if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      throw new Error("Deposit request could not be saved (HTTP " + response.status + "). " + detail.slice(0, 300));
+   }
+   return json({ ok: true, requestId, status: "pending", balanceCredited: false }, 201);
+}
+
 async function adminReviewDeposit(env, claims, body) {
    const email = String(claims.email || "").toLowerCase();
    if (!(claims.admin === true || (claims.email_verified === true && email === "getachew21.inj.uni@gmail.com"))) {
@@ -1184,8 +1233,8 @@ async function adminReviewDeposit(env, claims, body) {
    const depositAddress = typeof deposit.depositAddress === "string" ? deposit.depositAddress.trim() : "";
    const amount = Number(deposit.amount);
    if (!/^[A-Za-z0-9_-]{16,128}$/.test(uid) || !/^[A-Z0-9]{2,12}$/.test(asset) ||
-       !network || network.length > 50 || !depositAddress || depositAddress.length > 500 ||
-       txHash.length < 8 || txHash.length > 180 || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
+       !network || network.length > 60 || depositAddress.length > 500 ||
+       txHash.length > 180 || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
       return json({ error: "Deposit details are incomplete or invalid." }, 409);
    }
 
@@ -1195,16 +1244,13 @@ async function adminReviewDeposit(env, claims, body) {
    ]);
    if (!profile) return json({ error: "Customer account was not found." }, 404);
 
-   const hashBytes = new Uint8Array(await crypto.subtle.digest(
-      "SHA-256", new TextEncoder().encode(asset + "|" + network.toLowerCase() + "|" + txHash.toLowerCase())
-   ));
-   const hashKey = Array.from(hashBytes, value => value.toString(16).padStart(2, "0")).join("");
-   const walletLedgerId = "deposit_" + hashKey;
+   // Use the deposit request ID as the unique ledger key; no blockchain transaction hash is required.
+   const walletLedgerId = "deposit_request_" + requestId;
    const walletLedgerUrl = `${ROOT}/walletLedger/${walletLedgerId}`;
    const walletLedgerName = `${DOCUMENT_ROOT}/walletLedger/${walletLedgerId}`;
    const priorLedger = await fetch(walletLedgerUrl, { headers: { authorization: "Bearer " + access } });
-   if (priorLedger.ok) return json({ error: "This transaction has already been credited." }, 409);
-   if (priorLedger.status !== 404) throw new Error("Could not verify deposit transaction uniqueness.");
+   if (priorLedger.ok) return json({ error: "This deposit request has already been credited." }, 409);
+   if (priorLedger.status !== 404) throw new Error("Could not verify deposit request uniqueness.");
 
    if (!wallet || !wallet.updateTime) {
       return json({ error: "Canonical wallet record is missing; no deposit was credited." }, 409);
@@ -1563,6 +1609,13 @@ export default {
         fieldsFromFirestore
       });
 
+
+      if (url.pathname === "/v1/deposits" && request.method === "POST") {
+        const result = await submitDepositRequest(env, claims, await request.json());
+        const headers = new Headers(result.headers);
+        for (const [k, v] of Object.entries(cors)) headers.set(k, v);
+        return new Response(result.body, { status: result.status, headers });
+      }
 
       if (url.pathname === "/v1/admin/review-deposit" && request.method === "POST") {
         const result = await adminReviewDeposit(env, claims, await request.json());
