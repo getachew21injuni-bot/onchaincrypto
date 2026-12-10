@@ -20,6 +20,8 @@ const PROJECT_ID = "onchaincrypto-d976b";
 
 const ROOT = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
 
+const RESOURCE_ROOT = `projects/${PROJECT_ID}/databases/(default)/documents`;
+
 
 
 const ISSUER = `https://securetoken.google.com/${PROJECT_ID}`;
@@ -1018,16 +1020,16 @@ async function adminWalletAdjustment(env, claims, body) {
    }
    const nextBalance = asset === "USDT" ? after : balance;
    const nextHoldings = asset === "USDT" ? holdings : { ...holdings, [asset]: after };
-   const ledgerName = `${ROOT}/walletLedger/${encodeURIComponent(requestId)}`;
+   const ledgerName = `${RESOURCE_ROOT}/walletLedger/${encodeURIComponent(requestId)}`;
    const prior = await fetch(ledgerName, { headers: { authorization: "Bearer " + access } });
    if (prior.ok) return json({ error: "This request ID has already been processed." }, 409);
    if (prior.status !== 404) throw new Error("Could not verify wallet adjustment uniqueness.");
    const now = new Date().toISOString();
-   const notificationName = `${ROOT}/userNotifications/${encodeURIComponent(uid)}/items/admin_${encodeURIComponent(requestId)}`;
+   const notificationName = `${RESOURCE_ROOT}/userNotifications/${encodeURIComponent(uid)}/items/admin_${encodeURIComponent(requestId)}`;
    const writes = [
       {
          update: {
-            name: `${ROOT}/userTradeState/${encodeURIComponent(uid)}`,
+            name: `${RESOURCE_ROOT}/userTradeState/${encodeURIComponent(uid)}`,
             fields: {
                uid: toFirestore(uid), balance: toFirestore(nextBalance),
                holdings: toFirestore(nextHoldings),
