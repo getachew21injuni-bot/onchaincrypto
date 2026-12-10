@@ -1074,7 +1074,17 @@ async function adminWalletAdjustment(env, claims, body) {
    if (commit.status === 409 || commit.status === 412) {
       return json({ error: "Wallet changed during this request. Refresh and retry with a new request ID." }, 409);
    }
-   if (!commit.ok) throw new Error("Atomic server wallet adjustment failed.");
+   if (!commit.ok) {
+      let firestoreError = {};
+      try { firestoreError = await commit.json(); } catch { firestoreError = {}; }
+      const detail = firestoreError?.error || {};
+      const safeMessage = String(detail.message || "Firestore rejected the atomic wallet write.").slice(0, 500);
+      return json({
+         error: "Atomic server wallet adjustment failed: " + safeMessage,
+         firestoreStatus: String(detail.status || "UNKNOWN").slice(0, 80),
+         httpStatus: commit.status
+      }, 502);
+   }
    return json({ ok: true, uid, asset, balance: nextBalance, assetBalance: after, requestId, ledger: "walletLedger/" + requestId });
 }
 
