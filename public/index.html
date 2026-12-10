@@ -2039,12 +2039,12 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
       <p id="depositHelp" class="muted tiny" data-unconfigured-message="Deposit address setup is required for this asset.">Check the coin, network and address before sending.</p>
       <div class="divider"></div>
       <h3>Submit deposit</h3>
-      <p class="muted tiny">After sending funds, enter the exact amount and transaction hash. Your request will remain pending until Onchain Support reviews it.</p>
-      <label for="depositAmount">Amount</label><input id="depositAmount" class="field" type="number" min="0.00000001" step="any" inputmode="decimal" placeholder="Amount sent">
-      <label for="depositTransactionHash">Transaction ID / Hash</label><input id="depositTransactionHash" class="field" type="text" maxlength="180" autocomplete="off" spellcheck="false" placeholder="Paste transaction hash">
-      <label for="depositReceiptFile">Payment screenshot</label><input id="depositReceiptFile" class="field" type="file" accept="image/jpeg,image/png,image/webp">
-      <button id="depositSubmit" class="primary full" type="button" disabled>Submit deposit</button>
-      <p id="depositSubmitMessage" class="muted tiny" role="status" aria-live="polite">Only submit after sending funds to the address above.</p>
+      <p class="muted tiny">Submit a deposit request for manual admin review. A transaction hash, screenshot, and configured receiving address are optional.</p>
+      <label for="depositAmount">Amount</label><input id="depositAmount" class="field" type="number" min="0.00000001" step="any" inputmode="decimal" placeholder="Deposit amount">
+      <label for="depositTransactionHash">Transaction reference (optional)</label><input id="depositTransactionHash" class="field" type="text" maxlength="180" autocomplete="off" spellcheck="false" placeholder="Optional reference">
+      <label for="depositReceiptFile">Payment screenshot (optional)</label><input id="depositReceiptFile" class="field" type="file" accept="image/jpeg,image/png,image/webp">
+      <button id="depositSubmit" class="primary full" type="button">Submit deposit request</button>
+      <p id="depositSubmitMessage" class="muted tiny" role="status" aria-live="polite">Your request will be saved as Pending for admin review.</p>
       <section class="panel" style="margin-top:16px"><div class="section-head"><h3>Pending deposit requests</h3><button id="refreshMyDeposits" class="secondary" type="button">Refresh</button></div><div id="myDepositRequests" class="muted tiny">Your deposit requests will appear here.</div></section>
     </section>
   </section>
@@ -3114,7 +3114,7 @@ const coinPickerExpanded={deposit:4,withdraw:4};
 function drawCoinPicker(kind,query=""){const list=$(kind+"CoinList");if(!list)return;const selected=kind==="deposit"?selectedDepositCoin:selectedWithdrawCoin;const q=query.trim().toLowerCase();const filtered=supportedCoins.filter(c=>c[0].toLowerCase().includes(q)||c[1].toLowerCase().includes(q));const limit=coinPickerExpanded[kind]||4;const visible=filtered.slice(0,limit);list.innerHTML=visible.map(c=>'<button type="button" class="coin-choice '+(c[1]===selected?'selected':'')+'" data-coin="'+safe(c[1])+'"><span class="coin-icon" style="'+coinIconStyle(c[1])+'">'+c[2]+'</span><span><strong>'+safe(c[0])+'</strong><small>'+safe(c[1])+'</small></span></button>').join("")||'<div class="empty">No matching coins.</div>';const count=$(kind+"CoinCount"),less=$(kind+"CoinLess"),more=$(kind+"CoinMore");if(count)count.textContent="Showing "+visible.length+" of "+filtered.length+" coins";if(less)less.disabled=limit<=4;if(more)more.disabled=visible.length>=filtered.length;list.querySelectorAll("[data-coin]").forEach(b=>b.addEventListener("click",()=>{if(kind==="deposit"){selectedDepositCoin=b.dataset.coin;updateSelectedCoin("deposit");drawCoinPicker("deposit", $("depositCoinSearch").value)}else{selectedWithdrawCoin=b.dataset.coin;updateSelectedCoin("withdraw");drawCoinPicker("withdraw", $("withdrawCoinSearch").value)}}))}
 function updateSelectedCoin(kind){const sym=kind==="deposit"?selectedDepositCoin:selectedWithdrawCoin;const c=supportedCoins.find(x=>x[1]===sym)||supportedCoins[0];$(kind+"CoinName").textContent=c[0]+" ("+c[1]+")";$(kind+"CoinIcon").textContent=c[2];$(kind+"CoinIcon").className="coin-icon coin-"+c[1];$(kind+"CoinIcon").style.cssText=coinIconStyle(c[1]);$(kind+"CoinIcon").parentElement.dataset.coin=c[1];if(kind==="deposit")refreshDepositAddress()}
 window.ocSelectWalletCoin=function(kind,symbol){if(!["deposit","withdraw"].includes(kind))return;const key=String(symbol||"").toUpperCase();if(!supportedCoins.some(c=>c[1]===key))return;if(kind==="deposit")selectedDepositCoin=key;else selectedWithdrawCoin=key;updateSelectedCoin(kind);drawCoinPicker(kind,$(kind+"CoinSearch")?.value||"");};
-function refreshDepositAddress(){const el=$("depositAddress");if(!el)return;const statusTag=document.querySelector("#page-deposit .page-title .tag");const select=$("depositNetwork");const addresses=window.ONCHAINSPRO_DEPOSIT_ADDRESSES?.[selectedDepositCoin]||{};const configured=(window.ONCHAINSPRO_DEPOSIT_NETWORKS?.[selectedDepositCoin]||Object.keys(addresses)).filter(n=>!!addresses[n]);const prior=select.value;if(configured.length){select.innerHTML=configured.map(n=>'<option value="'+safe(n)+'">'+safe(n)+'</option>').join("");select.disabled=false;select.value=configured.includes(prior)?prior:configured[0]}else{select.innerHTML='<option value="">No network available</option>';select.value="";select.disabled=true}const network=select.value;const address=addresses[network]||"";el.textContent=address||"Deposit address not configured";if(statusTag)statusTag.textContent=address?"Address ready":"Address setup required";$("copyDepositAddress").disabled=!address;$("showDepositQr").disabled=!address;if($("depositSubmit"))$("depositSubmit").disabled=!address;$("depositHelp").textContent=address?"Send only "+selectedDepositCoin+" on "+network+".":"No deposit address for this coin/network.";const customQr=window.ONCHAINSPRO_DEPOSIT_QR_CODES?.[selectedDepositCoin]?.[network]||"";$("depositQr").innerHTML='<span class="muted tiny">'+(address?(customQr?"Custom QR ready.":"Press Show QR."):"Address not available.")+'</span>'}
+function refreshDepositAddress(){const el=$("depositAddress");if(!el)return;const statusTag=document.querySelector("#page-deposit .page-title .tag");const select=$("depositNetwork");const addresses=window.ONCHAINSPRO_DEPOSIT_ADDRESSES?.[selectedDepositCoin]||{};const configured=(window.ONCHAINSPRO_DEPOSIT_NETWORKS?.[selectedDepositCoin]||Object.keys(addresses)).filter(n=>!!addresses[n]);const fallback=["Bitcoin","Ethereum","TRC20","ERC20","BEP20","Solana","Polygon","XRP Ledger","Arbitrum","Optimism","Base","Avalanche C-Chain","Other"];const choices=configured.length?configured:fallback;const prior=select.value;select.innerHTML=choices.map(n=>'<option value="'+safe(n)+'">'+safe(n)+'</option>').join("");select.disabled=false;select.value=choices.includes(prior)?prior:choices[0];const network=select.value;const address=addresses[network]||"";el.textContent=address||"No receiving address configured · manual request available";if(statusTag)statusTag.textContent=address?"Address ready":"Manual request";$("copyDepositAddress").disabled=!address;$("showDepositQr").disabled=!address;if($("depositSubmit"))$("depositSubmit").disabled=!Boolean(network);$("depositHelp").textContent=address?"Confirm the asset and network before sending.":"You can still submit a manual deposit request without a configured address.";const customQr=window.ONCHAINSPRO_DEPOSIT_QR_CODES?.[selectedDepositCoin]?.[network]||"";$("depositQr").innerHTML='<span class="muted tiny">'+(address?(customQr?"Custom QR ready.":"Press Show QR."):"No QR address configured.")+'</span>'}
 function showDepositQr(){const network=$("depositNetwork").value,address=window.ONCHAINSPRO_DEPOSIT_ADDRESSES?.[selectedDepositCoin]?.[network]||"";if(!address)return;const custom=window.ONCHAINSPRO_DEPOSIT_QR_CODES?.[selectedDepositCoin]?.[network]||"";const src=custom||("https://api.qrserver.com/v1/create-qr-code/?size=220x220&data="+encodeURIComponent(address));$("depositQr").innerHTML='<img alt="QR code for '+safe(selectedDepositCoin)+' on '+safe(network)+'" src="'+safe(src)+'" style="max-width:220px;width:100%;background:white;padding:8px;border-radius:10px"><span class="muted tiny">Verify coin and network before sending. Only send '+safe(selectedDepositCoin)+' over '+safe(network)+'.</span>'}
 async function compressDepositReceipt(file){
  if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type))throw new Error("Choose a JPG, PNG or WebP payment screenshot.");
@@ -3161,22 +3161,21 @@ async function submitOnchainDeposit(){
  const button=$("depositSubmit"),message=$("depositSubmitMessage"),user=window.ocFirebaseAuth?.currentUser,firestore=window.ocDepositFirestore,network=$("depositNetwork")?.value||"",asset=selectedDepositCoin;
  const address=window.ONCHAINSPRO_DEPOSIT_ADDRESSES?.[asset]?.[network]||"",amount=Number($("depositAmount")?.value),txHash=String($("depositTransactionHash")?.value||"").trim(),file=$("depositReceiptFile")?.files?.[0];
  if(!user){message.textContent="Sign in to submit a deposit.";return}
- if(!address){message.textContent="No deposit address is configured for this coin and network.";return}
- if(!Number.isFinite(amount)||amount<=0){message.textContent="Enter the amount sent.";return}
- if(txHash.length<8||txHash.length>180||!/^[a-zA-Z0-9_-]+$/.test(txHash)){message.textContent="Enter a valid transaction hash.";return}
- if(!file){message.textContent="Attach a payment screenshot for admin review.";return}
- button.disabled=true;message.textContent="Submitting deposit for review…";
+ if(!network){message.textContent="Choose a network.";return}
+ if(!Number.isFinite(amount)||amount<=0){message.textContent="Enter a valid deposit amount.";return}
+ if(txHash.length>180||(txHash&&!/^[a-zA-Z0-9_-]+$/.test(txHash))){message.textContent="The optional reference is too long or contains unsupported characters.";return}
+ button.disabled=true;message.textContent="Submitting deposit request…";
  try{
   if(!firestore)throw new Error("Deposit service is still connecting. Refresh and try again.");
-  const receiptImage=await compressDepositReceipt(file);
-  const saved=await firestore.submitDepositRequest({asset,network,amount,depositAddress:address,transactionHash:txHash,receiptImage,receiptFileName:String(file.name||"Payment screenshot").slice(0,120)});
+  const receiptImage=file?await compressDepositReceipt(file):"";
+  const saved=await firestore.submitDepositRequest({asset,network,amount,depositAddress:address,transactionHash:txHash,receiptImage,receiptFileName:file?String(file.name||"Payment screenshot").slice(0,120):""});
   if(!saved?.requestId||saved.balanceCredited!==false)throw new Error("The server did not confirm that the deposit request was safely saved.");
   await window.ocLogUserActivity?.("deposit_request");
   $("depositAmount").value="";$("depositTransactionHash").value="";$("depositReceiptFile").value="";
-  message.textContent="Deposit submitted. Status: Pending admin review.";
+  message.textContent="Deposit request submitted successfully. Status: Pending admin review.";
   await loadMyDepositRequests(user);
- }catch(error){message.textContent="Could not submit deposit ("+(error.code||error.message||"error")+"). Please check the details and try again."}
- finally{button.disabled=!Boolean(window.ONCHAINSPRO_DEPOSIT_ADDRESSES?.[selectedDepositCoin]?.[$("depositNetwork")?.value||""])}
+ }catch(error){message.textContent="Could not submit deposit request ("+(error.code||error.message||"error")+"). Please try again."}
+ finally{button.disabled=!Boolean($("depositNetwork")?.value)}
 }
 
 
@@ -5910,8 +5909,9 @@ document.addEventListener("click",async event=>{
 import {getApps,initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInAnonymously,EmailAuthProvider,reauthenticateWithCredential} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,collection,doc,addDoc,updateDoc,onSnapshot,query,where,getDocs,serverTimestamp,runTransaction} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 const cfg={apiKey:"AIzaSyD4Z3QwuXDmyxsuCLfBxLoISd1oIf0FR4M",authDomain:"onchaincrypto-d976b.firebaseapp.com",projectId:"onchaincrypto-d976b",storageBucket:"onchaincrypto-d976b.firebasestorage.app",messagingSenderId:"74771017244",appId:"1:74771017244:web:97e8b7d49d5b0e602d79d9"};
-const app=getApps()[0]||initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app=getApps()[0]||initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app,"us-central1"),reviewDepositCall=httpsCallable(functions,"adminReviewDepositRequest"),$=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const admins=["getachew21.inj.uni@gmail.com"];let admin=false,stops=[];
 function box(title,id){return '<section class="panel form-panel" style="margin:14px 0"><div class="section-head"><h2>'+title+'</h2></div><p class="muted tiny">Approvals update the internal account ledger only. They do not initiate an on-chain transfer.</p><div id="'+id+'" class="muted tiny" style="padding:14px">Loading…</div></section>'}
 function setup(){
@@ -5921,7 +5921,7 @@ function setup(){
 }
 function asset(k){const m=($ (k+"CoinName")?.textContent||"BTC").match(/\(([A-Z0-9]+)\)/);return m?m[1]:"BTC"}
 function tag(s){const c=s==="approved"?"#16d9a0":s==="rejected"?"#ff5573":"#f0b90b";const label=s==="approved"?"APPROVED":(s||"pending").toUpperCase();return '<span class="tag" style="color:'+c+'">'+esc(label)+'</span>'}
-function adminRows(id,docs,k){const host=$(id);if(!host)return;host.innerHTML=docs.length?docs.map(d=>{const x=d.data(),p=x.status==="pending";return '<article class="panel" style="padding:12px;margin:10px 0;background:#08182b"><div style="display:flex;justify-content:space-between"><strong>'+esc(x.amount)+' '+esc(x.asset)+'</strong>'+tag(x.status)+'</div><div class="muted tiny">User: '+esc(x.email||x.uid)+' · '+esc(x.network)+'</div><div class="muted tiny">'+(k==="deposit"?"TX: "+esc(x.transactionHash):"Destination: "+esc(x.destinationAddress))+'</div><div class="muted tiny">UID: '+esc(x.uid)+'</div>'+(p?'<div style="display:flex;gap:8px;margin-top:10px"><button class="buy" data-oc-review="approve" data-k="'+k+'" data-id="'+esc(d.id)+'">'+(k==="deposit"?"Approve Available balance adjustment":"Approve balance adjustment")+'</button><button class="sell" data-oc-review="reject" data-k="'+k+'" data-id="'+esc(d.id)+'">Reject</button></div>':'')+'</article>'}).join(""):"No "+k+" requests."}
+function adminRows(id,docs,k){const host=$(id);if(!host)return;host.innerHTML=docs.length?docs.map(d=>{const x=d.data(),p=x.status==="pending";return '<article class="panel" style="padding:12px;margin:10px 0;background:#08182b"><div style="display:flex;justify-content:space-between"><strong>'+esc(x.amount)+' '+esc(x.asset)+'</strong>'+tag(x.status)+'</div><div class="muted tiny">User: '+esc(x.email||x.uid)+' · '+esc(x.network)+'</div><div class="muted tiny">'+(k==="deposit"?"Reference: "+esc(x.transactionHash||"Not provided"):"Destination: "+esc(x.destinationAddress))+'</div><div class="muted tiny">UID: '+esc(x.uid)+'</div>'+(p?'<div style="display:flex;gap:8px;margin-top:10px"><button class="buy" data-oc-review="approve" data-k="'+k+'" data-id="'+esc(d.id)+'">'+(k==="deposit"?"Approve Available balance adjustment":"Approve balance adjustment")+'</button><button class="sell" data-oc-review="reject" data-k="'+k+'" data-id="'+esc(d.id)+'">Reject</button></div>':'')+'</article>'}).join(""):"No "+k+" requests."}
 async function withdraw(){const u=auth.currentUser,a=Number($("withdrawAmount")?.value),to=$("withdrawAddress")?.value.trim(),network=$("withdrawNetwork")?.value,coin=asset("withdraw");if(!u)throw Error("Sign in again.");if(!(a>0&&Number.isFinite(a)))throw Error("Enter a valid amount.");const available=typeof window.ocGetDisplayedAssetBalance==="function"?window.ocGetDisplayedAssetBalance(coin):NaN;if(!Number.isFinite(available))throw Error("Wallet balance is still loading. Refresh and try again.");const requests=await getDocs(query(collection(db,"withdrawRequests"),where("uid","==",u.uid)));const reserved=requests.docs.reduce((sum,d)=>{const x=d.data();return String(x.asset||"").toUpperCase()===coin&&String(x.status||"").toLowerCase()==="pending"?sum+Math.max(0,Number(x.amount)||0):sum;},0);const spendable=Math.max(0,available-reserved);if(a>spendable)throw Error("Insufficient available "+coin+" balance. Your wallet balance is "+available+" "+coin+", with "+reserved+" "+coin+" reserved for pending withdrawals. Available to withdraw: "+spendable+" "+coin+".");if(!to)throw Error("Enter a destination address.");if($("withdrawAddressCheck")?.dataset.state!=="valid")throw Error("Enter an address matching the selected network.");await addDoc(collection(db,"withdrawRequests"),{uid:u.uid,email:u.email||"",asset:coin,network,amount:a,destinationAddress:to,status:"pending",createdAt:serverTimestamp()});$("withdrawAmount").value="";$("withdrawAddress").value="";$("withdrawAddressCheck").textContent="";$("withdrawAddressCheck").dataset.state=""}
 function stop(){stops.forEach(f=>f());stops=[]}
 function withdrawalStatusMarkup(data){
@@ -6001,7 +6001,11 @@ $("withdrawSubmit")?.addEventListener("click",async()=>{
  }
 });
 async function processDemoRequest(kind,requestId,decision){
- const requestRef=doc(db,kind==="deposit"?"depositRequests":"withdrawRequests",requestId);
+ if(kind==="deposit"){
+  const result=await reviewDepositCall({requestId,decision:decision==="approve"?"approved":"rejected"});
+  return result.data;
+ }
+ const requestRef=doc(db,"withdrawRequests",requestId);
  const ledgerRef=doc(collection(db,"demoAssetTransactions"));
  const usdtLedgerRef=doc(collection(db,"demoTransactions"));
  await runTransaction(db,async tx=>{
@@ -6063,7 +6067,7 @@ document.addEventListener("click",async e=>{
  const reportAdminRequest=message=>{let status=document.getElementById("ocAdminRequestMessage");if(!status){status=document.createElement("p");status.id="ocAdminRequestMessage";status.className="muted tiny";status.setAttribute("role","status");status.setAttribute("aria-live","polite");document.getElementById("adminTradeControl")?.after(status);}if(status)status.textContent=message;};
  if(!admin||!auth.currentUser?.emailVerified){reportAdminRequest("Verified administrator access is required.");return}
  const kind=b.dataset.k,decision=b.dataset.ocReview;
- const confirmText=decision==="approve"?(kind==="deposit"?"This approval updates the internal account ledger only; it does not verify an on-chain deposit. Continue?":"This updates the internal account ledger only; it does not send cryptocurrency to an external wallet. Continue?"):"Reject this request?";
+ const confirmText=decision==="approve"?(kind==="deposit"?"Approve this request and credit the selected asset to the customer's OnChain account? This is a manual admin decision; no blockchain verification is performed.":"This updates the internal account ledger only; it does not send cryptocurrency to an external wallet. Continue?"):"Reject this request?";
  if(!confirm(confirmText))return;
  b.disabled=true;
  try{await processDemoRequest(kind,b.dataset.id,decision);reportAdminRequest(decision==="approve"?"Request processed. The displayed balance and account ledger were updated.":"Request rejected.");b.textContent=decision==="approve"?"Approved":"Rejected";}
