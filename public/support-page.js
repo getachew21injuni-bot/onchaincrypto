@@ -35,13 +35,13 @@ let lastAgentMirrorFingerprint="";
 window.addEventListener("onchain-agent-messages",event=>{
  if(supportMode!=="agent"||!log)return;
  const messages=Array.isArray(event.detail)?event.detail:[];
- const fingerprint=JSON.stringify(messages.map(message=>[message.text||"",!!message.mine,!!message.admin]));
+ const fingerprint=JSON.stringify(messages.map(message=>[message.text||"",message.time||"",!!message.mine,!!message.admin]));
  if(fingerprint===lastAgentMirrorFingerprint)return;
  lastAgentMirrorFingerprint=fingerprint;
  const nearBottom=log.scrollHeight-log.scrollTop-log.clientHeight<48;
  const fragment=document.createDocumentFragment();
  if(!messages.length){const bubble=document.createElement("div");bubble.className="oc-help-ai-bubble";bubble.textContent="Your conversation with OnChainSpro support will appear here.";fragment.append(bubble);}
- else for(const message of messages){const bubble=document.createElement("div");bubble.className="oc-help-ai-bubble"+(message.mine?" is-user":"");bubble.textContent=message.admin?"OnChainSpro Support: "+(message.text||""):(message.text||"");fragment.append(bubble);}
+ else for(const message of messages){const bubble=document.createElement("div");bubble.className="oc-help-ai-bubble"+(message.mine?" is-user":"");const content=document.createElement("span");content.textContent=message.admin?"OnChainSpro Support: "+(message.text||""):(message.text||"");bubble.append(content);if(message.time){const stamp=document.createElement("small");stamp.style.cssText="display:block;margin-top:5px;color:#91abc5;font-size:10px";stamp.textContent=message.time;bubble.append(stamp);}fragment.append(bubble);}
  log.replaceChildren(fragment);
  if(nearBottom)log.scrollTop=log.scrollHeight;
 });
