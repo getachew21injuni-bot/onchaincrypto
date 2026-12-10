@@ -1020,8 +1020,9 @@ async function adminWalletAdjustment(env, claims, body) {
    }
    const nextBalance = asset === "USDT" ? after : balance;
    const nextHoldings = asset === "USDT" ? holdings : { ...holdings, [asset]: after };
-   const ledgerName = `${RESOURCE_ROOT}/walletLedger/${encodeURIComponent(requestId)}`;
-   const prior = await fetch(ledgerName, { headers: { authorization: "Bearer " + access } });
+   const ledgerResourceName = `${RESOURCE_ROOT}/walletLedger/${encodeURIComponent(requestId)}`;
+   const ledgerUrl = `${ROOT}/walletLedger/${encodeURIComponent(requestId)}`;
+   const prior = await fetch(ledgerUrl, { headers: { authorization: "Bearer " + access } });
    if (prior.ok) return json({ error: "This request ID has already been processed." }, 409);
    if (prior.status !== 404) throw new Error("Could not verify wallet adjustment uniqueness.");
    const now = new Date().toISOString();
@@ -1042,7 +1043,7 @@ async function adminWalletAdjustment(env, claims, body) {
       },
       {
          update: {
-            name: ledgerName,
+            name: ledgerResourceName,
             fields: {
                uid: toFirestore(uid), type: toFirestore("admin_adjustment"),
                asset: toFirestore(asset), amount: toFirestore(delta),
