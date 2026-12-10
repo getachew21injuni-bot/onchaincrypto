@@ -165,10 +165,14 @@ test("install-button observer cannot loop across the login page", () => {
   assert.ok(!html.includes("observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class','style','hidden']})"), "Do not observe every descendant style/hidden mutation");
 });
 
-test("wallet forms use concise network labels and hide unavailable deposit networks", () => {
+test("wallet forms allow manual deposit requests without blockchain proof or configured addresses", () => {
   assert.ok(html.includes('for="depositNetwork">Select network</label>'));
   assert.ok(html.includes('for="withdrawNetwork">Select network</label>'));
-  assert.ok(html.includes('select.innerHTML=\'<option value="">No network available</option>\''));
+  assert.ok(html.includes('const fallback=["Bitcoin","Ethereum","TRC20","ERC20","BEP20","Solana"'));
+  assert.ok(html.includes("Transaction reference (optional)"));
+  assert.ok(html.includes("Payment screenshot (optional)"));
+  assert.ok(html.includes("A transaction hash, screenshot, and configured receiving address are optional."));
+  assert.ok(html.includes("manual request available"));
 });
 
 
@@ -188,8 +192,8 @@ test("public copy uses neutral Quick Trade wording and keeps transaction disclos
   }
   assert.ok(html.includes("Quick Trade calculates outcomes from public market prices"));
   assert.ok(html.includes("it does not place external exchange orders"));
-  assert.ok(html.includes("Deposit address not configured"));
-  assert.ok(html.includes("Deposit address setup is required for this asset."));
+  assert.ok(html.includes("No receiving address configured"));
+  assert.ok(html.includes("You can still submit a manual deposit request without a configured address."));
 });
 
 test("OnChainSpro uses one authoritative auth observer for login state and route access", () => {
