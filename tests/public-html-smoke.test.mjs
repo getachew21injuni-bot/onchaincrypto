@@ -580,7 +580,7 @@ test("Firebase module initializes Firestore before publishing its shared helpers
   assert.ok(authModuleStart >= 0, "Expected the Firebase module startup marker");
   assert.ok(dbDeclaration > authModuleStart, "Firestore must be initialized inside the Firebase module");
   assert.ok(firestoreExport > dbDeclaration, "Do not publish Firestore helpers before the db binding is initialized");
-  assert.ok(html.includes("submitDepositRequest: async payload => (await callCreateDepositRequest(payload)).data"), "Deposit creation must be exposed through the authenticated server callable, not a browser Firestore write");
+  assert.ok(html.includes('submitDepositRequest: async payload => {') && html.includes('depositApi + "/v1/deposits"'), "Deposit creation must use the authenticated Cloudflare Worker, not a browser Firestore write or billable Cloud Function");
 });
 
 test("OnChainSpro Support is a compact BIBYT-style AI and agent chat", () => {
