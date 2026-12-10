@@ -1,6 +1,5 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { createHash } from "node:crypto";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { setGlobalOptions } from "firebase-functions/v2";
@@ -114,24 +113,26 @@ export const createDepositRequest = onCall(
     if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
       throw new HttpsError("invalid-argument", "Enter a valid positive amount.");
     }
-    if (transactionHash.length < 8 || transactionHash.length > 180 || !/^[a-zA-Z0-9_-]+$/.test(transactionHash)) {
-      throw new HttpsError("invalid-argument", "Enter a valid transaction hash.");
+    if (transactionHash && (transactionHash.length > 180 || !/^[a-zA-Z0-9_-]+$/.test(transactionHash))) {
+      throw new HttpsError("invalid-argument", "Transaction reference is too long or contains unsupported characters.");
     }
-    if (!depositAddress || depositAddress.length > 500) {
-      throw new HttpsError("invalid-argument", "The configured receiving address is missing or invalid.");
+    if (depositAddress.length > 500) {
+      throw new HttpsError("invalid-argument", "Receiving address is too long.");
     }
-    if (!receiptImage.startsWith("data:image/jpeg;base64,") || receiptImage.length > 760000) {
+    if (receiptImage && (!receiptImage.startsWith("data:image/jpeg;base64,") || receiptImage.length > 760000)) {
       throw new HttpsError("invalid-argument", "Attach a valid compressed JPEG payment screenshot.");
     }
 
-    // The server owns request creation and duplicate protection.
-    const duplicate = await db.collection("depositRequests")
-      .where("asset", "==", asset)
-      .where("network", "==", network)
-      .where("transactionHash", "==", transactionHash)
-      .limit(1).get();
-    if (!duplicate.empty) {
-      throw new HttpsError("already-exists", "This transaction hash has already been submitted.");
+    // A transaction reference is optional. Request creation never queries a blockchain.
+    if (transactionHash) {
+      const duplicate = await db.collection("depositRequests")
+        .where("asset", "==", asset)
+        .where("network", "==", network)
+        .where("transactionHash", "==", transactionHash)
+        .limit(1).get();
+      if (!duplicate.empty) {
+        throw new HttpsError("already-exists", "This transaction reference has already been submitted.");
+      }
     }
 
     const ref = await db.collection("depositRequests").add({
@@ -141,9 +142,10 @@ export const createDepositRequest = onCall(
       network,
       amount,
       depositAddress,
-      transactionHash,
-      receiptImage,
-      receiptFileName,
+      transactionHash: transactionHash || "",
+      depositAddress: depositAddress || "",
+      receiptImage: receiptImage || "",
+      receiptFileName: receiptFileName || "",
       status: "pending",
       createdAt: FieldValue.serverTimestamp(),
       reviewedAt: null,
@@ -258,18 +260,15 @@ export const adminReviewDepositRequest = onCall(
       const depositAddress = typeof deposit.depositAddress === "string" ? deposit.depositAddress.trim() : "";
       const amount = deposit.amount;
       if (!/^[A-Za-z0-9_-]{16,128}$/.test(uid) || !/^[A-Z0-9]{2,12}$/.test(asset) ||
-          !network || network.length > 50 || !depositAddress || depositAddress.length > 500 ||
-          txHash.length < 8 || txHash.length > 180 ||
+          !network || network.length > 50 || depositAddress.length > 500 || txHash.length > 180 ||
           typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
         throw new HttpsError("failed-precondition", "Deposit details are incomplete or invalid.");
       }
 
       const userRef = db.collection("users").doc(uid);
       const walletRef = db.collection("userTradeState").doc(uid);
-      const hashKey = createHash("sha256")
-        .update(asset + "|" + network.toLowerCase() + "|" + txHash.toLowerCase())
-        .digest("hex");
-      const walletLedgerRef = db.collection("walletLedger").doc("deposit_" + hashKey);
+      // Request ID is the idempotency key, so manual approval cannot credit twice.
+      const walletLedgerRef = db.collection("walletLedger").doc("deposit_request_" + requestId);
       const notificationRef = db.collection("userNotifications").doc(uid).collection("items").doc();
       const assetLedgerRef = db.collection("demoAssetTransactions").doc();
       const usdtLedgerRef = db.collection("demoTransactions").doc();
