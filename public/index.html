@@ -3172,7 +3172,7 @@ async function submitOnchainDeposit(){
   if(!saved?.requestId||saved.balanceCredited!==false)throw new Error("The server did not confirm that the deposit request was safely saved.");
   await window.ocLogUserActivity?.("deposit_request");
   $("depositAmount").value="";$("depositTransactionHash").value="";$("depositReceiptFile").value="";
-  message.textContent="Deposit request submitted successfully. Status: Pending admin review.";
+  message.textContent="Request received successfully. Status: Pending admin review.";
   await loadMyDepositRequests(user);
  }catch(error){message.textContent="Could not submit deposit request ("+(error.code||error.message||"error")+"). Please try again."}
  finally{button.disabled=!Boolean($("depositNetwork")?.value)}
