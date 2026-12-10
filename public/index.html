@@ -4304,6 +4304,14 @@ async function restoreCloudTradeState(user){
 }
 function syncAdminDemoBalance(user,skipInitial=false){if(stopAdminWalletSync){stopAdminWalletSync();stopAdminWalletSync=null;}if(!user?.uid)return;try{let first=true,lastAdminBalance,lastAdminAssets;stopAdminWalletSync=onSnapshot(doc(db,"users",user.uid),snap=>{if(!snap.exists())return;const data=snap.data()||{};if(first){first=false;if(skipInitial){lastAdminBalance=typeof data.demoBalanceUSDT==="number"?data.demoBalanceUSDT:undefined;lastAdminAssets=data.demoAssetBalances?JSON.stringify(data.demoAssetBalances):undefined;return;}}const hasBalance=typeof data.demoBalanceUSDT==="number";const nextAssets=data.demoAssetBalances&&typeof data.demoAssetBalances==="object"&&!Array.isArray(data.demoAssetBalances)?JSON.stringify(data.demoAssetBalances):undefined;const balanceChanged=hasBalance&&data.demoBalanceUSDT!==lastAdminBalance;const assetsChanged=nextAssets!==undefined&&nextAssets!==lastAdminAssets;if(hasBalance)lastAdminBalance=data.demoBalanceUSDT;if(nextAssets!==undefined)lastAdminAssets=nextAssets;if(balanceChanged&&typeof window.ocApplyAdminDemoBalance==="function")window.ocApplyAdminDemoBalance(data.demoBalanceUSDT);if(assetsChanged&&typeof window.ocApplyAdminDemoAssets==="function")window.ocApplyAdminDemoAssets(JSON.parse(nextAssets));},error=>console.warn("Live account wallet sync unavailable:",error?.code||error));}catch(error){console.warn("Account wallet sync unavailable:",error?.code||error);}}
 onAuthStateChanged(auth, (reportedUser) => {
+  // Support is user-opened only. Never carry an open support panel across login,
+  // logout, or Firebase session restoration. A deliberate launcher click that
+  // happens during auth startup will navigate after ocAuthReady resolves.
+  const supportSection = document.getElementById("page-support");
+  supportSection?.classList.add("hidden");
+  supportSection?.setAttribute("hidden", "");
+  if (window.ocPendingPage === "support") window.ocPendingPage = null;
+  window.__ocSupportReturnPage = "home";
   // A delayed initial null notification must not overwrite a session that has
   // already been established by a successful sign-in. A real sign-out still
   // has auth.currentUser === null and is handled normally.
