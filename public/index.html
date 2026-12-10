@@ -6099,12 +6099,14 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
   event.stopPropagation();
   event.stopImmediatePropagation();
   // Preserve the requested destination while Firebase/KYC startup is still resolving.
-  // openHomeAfterAuth() consumes this value after its asynchronous KYC check.
+  // If an administrator has replied, open the private agent conversation directly.
+  const unreadBadge=document.getElementById("oc-support-unread");
+  const hasUnreadSupport=!!unreadBadge&&unreadBadge.style.display!=="none"&&!!unreadBadge.textContent.trim();
   window.ocPendingPage="support";
   window.ocCloseOnchainBots?.();
   try{if(window.ocAuthReady)await window.ocAuthReady;}catch(error){console.warn("Support launcher auth readiness:",error);}
   const route=window.__ocNavigatePage;
-  if(typeof route==="function"){route("support");return;}
+  if(typeof route==="function"){route("support");if(hasUnreadSupport)setTimeout(()=>document.getElementById("oc-support-agent-tab")?.click(),0);return;}
   const page=document.getElementById("page-support");
   if(!page)return;
   document.querySelectorAll("main > section[id^='page-']").forEach(section=>{
@@ -6114,6 +6116,7 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
   page.classList.remove("hidden");
   page.removeAttribute("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
+  if(hasUnreadSupport)setTimeout(()=>document.getElementById("oc-support-agent-tab")?.click(),0);
  },true);
 })();
 </script><script type="module" src="./support-chat.js?v=20261207-support-agent-2"></script>
