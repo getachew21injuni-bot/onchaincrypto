@@ -178,7 +178,7 @@ reply.addEventListener("input",()=>{customerTyping(!!reply.value.trim());clearTi
  try{
   stopCustomerTyping();
   if(!active){stage="creating support conversation";const ticket=await addDoc(collection(db,"supportTickets"),{ownerUid:user.uid,customerEmail:user.email||"",customerName:user.displayName||"Customer",subject:selectedSupportTopic?"Support: "+selectedSupportTopic:"Support conversation",status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:message,source:"website-chat"});active=ticket.id;}
-  stage="saving customer message";await addDoc(collection(db,"supportTickets",active,"messages"),{senderUid:user.uid,senderRole:"customer",senderName:user.displayName||user.email||"Customer",text:message,createdAt:serverTimestamp()});messageSaved=true;reply.value="";
+  stage="saving customer message";await addDoc(collection(db,"supportTickets",active,"messages"),{senderUid:user.uid,senderRole:"customer",senderName:user.displayName||user.email||"Customer",text:message,createdAt:serverTimestamp()});messageSaved=true;await updateDoc(doc(db,"supportTickets",active),{lastCustomerMessageAt:serverTimestamp()}).catch(e=>console.warn("Support unread marker could not be updated:",e));reply.value="";
   stage="updating conversation preview";
   try{await updateDoc(doc(db,"supportTickets",active),{updatedAt:serverTimestamp(),lastMessage:message});}
   catch(previewError){console.warn("Support message saved, but conversation preview could not be updated:",previewError);}
