@@ -1286,7 +1286,7 @@ async function adminReviewDeposit(env, claims, body) {
       network: toFirestore(network), transactionHash: toFirestore(txHash),
       depositAddress: toFirestore(depositAddress), requestId: toFirestore(requestId),
       actorUid: toFirestore(claims.sub), actorEmail: toFirestore(email),
-      reason: toFirestore(note || "Administrator verified deposit"),
+      reason: toFirestore(note || "Administrator approved manual deposit request"),
       createdAt: { timestampValue: now }
    };
    const writes = [
@@ -1303,13 +1303,13 @@ async function adminReviewDeposit(env, claims, body) {
                uid: toFirestore(uid), type: toFirestore("deposit"), amountUSDT: toFirestore(amount),
                balanceBeforeUSDT: toFirestore(before), balanceAfterUSDT: toFirestore(after),
                createdAt: { timestampValue: now }, createdAtText: toFirestore(now),
-               createdBy: toFirestore(claims.sub), note: toFirestore("Verified external deposit request"),
+               createdBy: toFirestore(claims.sub), note: toFirestore("Manual deposit request approved by administrator"),
                source: toFirestore("admin-server-deposit"), status: toFirestore("completed")
             } : {
                uid: toFirestore(uid), type: toFirestore("deposit"), asset: toFirestore(asset),
                amount: toFirestore(amount), balanceBefore: toFirestore(before), balanceAfter: toFirestore(after),
                createdAt: { timestampValue: now }, createdAtText: toFirestore(now),
-               createdBy: toFirestore(claims.sub), note: toFirestore("Verified external deposit request"),
+               createdBy: toFirestore(claims.sub), note: toFirestore("Manual deposit request approved by administrator"),
                source: toFirestore("admin-demo"), status: toFirestore("completed")
             }
          },
