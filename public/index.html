@@ -6106,7 +6106,8 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
   window.ocCloseOnchainBots?.();
   try{if(window.ocAuthReady)await window.ocAuthReady;}catch(error){console.warn("Support launcher auth readiness:",error);}
   const route=window.__ocNavigatePage;
-  if(typeof route==="function"){route("support");if(hasUnreadSupport)setTimeout(()=>document.getElementById("oc-support-agent-tab")?.click(),0);return;}
+  if(hasUnreadSupport)setTimeout(()=>document.getElementById("oc-support-agent-tab")?.click(),0);
+  if(typeof route==="function"){route("support");return;}
   const page=document.getElementById("page-support");
   if(!page)return;
   document.querySelectorAll("main > section[id^='page-']").forEach(section=>{
