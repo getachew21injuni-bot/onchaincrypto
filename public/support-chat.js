@@ -132,7 +132,11 @@ function showHome(){
   markSupportMessagesRead();
   selectedSupportTopic="";
   stopCustomerTyping();stopPresence();offM?.();offTicket?.();offM=null;offTicket=null;
-  const latest=tickets.slice().sort((a,b)=>{
+  const activeTickets=tickets.filter(t=>["open","in_progress"].includes(String(t.status||"open"))).sort((a,b)=>{
+    const time=x=>typeof x.updatedAt?.toMillis==="function"?x.updatedAt.toMillis():Date.parse(x.updatedAt||x.createdAt||0)||0;
+    return time(b)-time(a);
+  });
+  const latest=activeTickets[0]||tickets.slice().sort((a,b)=>{
     const time=x=>typeof x.updatedAt?.toMillis==="function"?x.updatedAt.toMillis():Date.parse(x.updatedAt||x.createdAt||0)||0;
     return time(b)-time(a);
   })[0];
