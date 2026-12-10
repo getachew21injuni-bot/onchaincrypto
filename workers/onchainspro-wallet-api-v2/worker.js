@@ -1061,7 +1061,7 @@ async function adminWalletAdjustment(env, claims, body) {
             fields: {
                kind: toFirestore(delta > 0 ? "wallet_credit" : "wallet_adjustment"),
                title: toFirestore(delta > 0 ? "Wallet credited" : "Wallet balance adjusted"),
-               message: toFirestore(Math.abs(delta).toLocaleString() + " " + asset + (delta > 0 ? " was credited to your wallet." : " was deducted from your wallet.") + " Your updated balance is available in your account."),
+               message: toFirestore(delta > 0 ? Math.abs(delta).toLocaleString() + " " + asset + " successfully received." : Math.abs(delta).toLocaleString() + " " + asset + " deducted from your wallet."),
                createdAt: { timestampValue: now }, readAt: { nullValue: null },
                createdBy: toFirestore(claims.sub), source: toFirestore("admin-server-wallet")
             }
