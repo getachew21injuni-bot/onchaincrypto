@@ -163,15 +163,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <button data-view="KYC"><span class="ico">▣</span>KYC <span class="pill">0</span></button>
 <button data-view="Email"><span class="ico">✉</span>Email</button>
 <button data-view="Analytics"><span class="ico">◔</span>Analytics</button>
-<button data-view="Deposits"><span class="ico">↓</span>Deposits</button>
-<button data-view="Withdrawals"><span class="ico">↑</span>Withdrawals</button>
-<button data-view="Transfers"><span class="ico">⇄</span>Internal Transfers <span class="pill">USDT</span></button>
+<button data-view="Deposits"><span class="ico">↓</span>Deposits <span class="pill" data-admin-unread="deposits" style="display:none;background:#d58b22">0</span></button>
+<button data-view="Withdrawals"><span class="ico">↑</span>Withdrawals <span class="pill" data-admin-unread="withdrawals" style="display:none;background:#b84b5c">0</span></button>
+<button data-view="Transfers"><span class="ico">⇄</span>Internal Transfers <span class="pill">USDT</span><span class="pill" data-admin-unread="transfers" style="display:none;background:#d58b22">0</span></button>
 <button data-view="Addresses"><span class="ico">▰</span>Addresses</button>
 <button data-view="Trades"><span class="ico">⇄</span>Trades</button>
 <button data-view="Brokerage"><span class="ico">▣</span>Brokerage</button>
 <button data-view="Trade Controls"><span class="ico">⚖</span>Trade Controls</button>
 <button data-view="Assets"><span class="ico">◉</span>Assets</button>
-<button data-view="Support"><span class="ico">☏</span>Support <span class="pill" style="background:#1d6b53">Inbox</span></button>
+<button data-view="Support"><span class="ico">☏</span>Support <span class="pill" data-admin-unread="support" style="display:none;background:#b84b5c">0</span></button>
 <button data-view="Settings"><span class="ico">⚙</span>Settings</button>
 </nav>
 </aside>
@@ -932,6 +932,15 @@ window.__ocAdminFirebase={auth,db,collection,getDocs,query,limit,orderBy,doc,set
  if(!response.ok||!result.ok)throw new Error(result.error||("Wallet adjustment failed (HTTP "+response.status+")."));
  return {data:result};
 }};
+
+let adminUnreadStops=[];
+function startAdminUnreadWatchers(){
+ adminUnreadStops.forEach(stop=>{try{stop()}catch{}});adminUnreadStops=[];
+ const badge=(key,count)=>{const el=document.querySelector('[data-admin-unread="'+key+'"]');if(!el)return;el.textContent=count>99?'99+':String(count);el.style.display=count?'inline-flex':'none';};
+ const watch=(name,key)=>adminUnreadStops.push(onSnapshot(collection(db,name),snap=>badge(key,snap.docs.filter(d=>(d.data().status||'pending')==='pending'&&!d.data().adminHiddenFromHistory).length),error=>console.warn('Admin unread watcher failed for '+name,error)));
+ watch('depositRequests','deposits');watch('withdrawRequests','withdrawals');watch('internalTransferRequests','transfers');
+ adminUnreadStops.push(onSnapshot(collection(db,'supportTickets'),snap=>badge('support',snap.docs.filter(d=>{const x=d.data(),ms=v=>v?.toMillis?.()||(v?.seconds?v.seconds*1000:0);return ms(x.lastCustomerMessageAt)>ms(x.adminReadAt);}).length),error=>console.warn('Support unread watcher failed',error)));
+}
 const safeText=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 const tradeApi="https://onchainspro-wallet-api-v2.getachew21-inj-uni.workers.dev";
@@ -1299,7 +1308,7 @@ onAuthStateChanged(auth,async user=>{
  try{
   const adminEmail="getachew21.INJ.UNI@gmail.com".toLowerCase();
   if((user.email||"").toLowerCase()!==adminEmail){byId("authState").textContent="Access denied";byId("adminAuthMessage").textContent="This account is not the designated administrator. Sign in with getachew21.INJ.UNI@gmail.com.";await signOut(auth);return;} if(!user.emailVerified){byId("authState").textContent="Verify admin email";byId("adminAuthMessage").textContent="Verify the administrator email address before viewing live user or KYC records, then sign in again.";return;}
-  byId("authState").textContent="Admin email recognized";byId("adminAuthGate").classList.add("hidden");byId("adminWorkspace").classList.remove("locked");byId("adminSignOut").classList.remove("hidden");await window.adminRefreshDashboard();
+  byId("authState").textContent="Admin email recognized";byId("adminAuthGate").classList.add("hidden");byId("adminWorkspace").classList.remove("locked");byId("adminSignOut").classList.remove("hidden");startAdminUnreadWatchers();await window.adminRefreshDashboard();
  }catch(error){byId("authState").textContent="Access check failed";byId("adminAuthMessage").textContent="Could not verify administrator permissions. Access remains locked.";await signOut(auth);}
 });
 
