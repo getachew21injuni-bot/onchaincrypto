@@ -64,6 +64,14 @@ form?.addEventListener("submit",async event=>{
  const question=String(input?.value||"").trim();
  if(!question&&!(supportMode==="agent"&&fileInput?.files?.[0])){if(status)status.textContent="Type a message or choose an attachment.";input?.focus();return;}
  if(supportMode==="agent"){
+  if(fileInput?.files?.[0]){
+   if(typeof window.onchainAgentBridge?.attach!=="function"){if(status)status.textContent="Attachment service is still loading.";return;}
+   if(status)status.textContent="Uploading attachment…";
+   const sent=await window.onchainAgentBridge.attach(fileInput.files[0]);
+   if(sent){fileInput.value="";input.value="";if(status)status.textContent="Attachment sent securely to OnChainSpro Support."}
+   else if(status)status.textContent="Attachment could not be sent. Check the file type, size and connection.";
+   return;
+  }
   if(typeof window.onchainAgentBridge?.send!=="function"){if(status)status.textContent="Live support is still loading. Please try again.";return;}
   if(status)status.textContent="Sending your message…";
   const sent=await window.onchainAgentBridge.send(question);
