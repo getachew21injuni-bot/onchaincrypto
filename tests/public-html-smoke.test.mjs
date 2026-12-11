@@ -651,3 +651,20 @@ test("Support launcher stays available across customer pages without changing ch
   assert.ok(supportChat.includes('box.id="oc-chat"'), "The existing live chat must remain intact");
   assert.ok(supportChat.includes("window.onchainAskSupport=async function(question)"), "The existing AI support connection must remain intact");
 });
+
+test("Support refresh guard, emoji, private uploads and live online count are wired", async () => {
+  const supportAdminSource = await readFile("public/support-admin.js", "utf8");
+  const firestoreRulesSource = await readFile("firestore.rules", "utf8");
+  const storageRulesSource = await readFile("storage.rules", "utf8");
+  const browserSupportModule = supportChat.replace(/^import.*$/gm, "");
+  assert.doesNotThrow(() => new Script(browserSupportModule, { filename: "public/support-chat.js" }));
+  assert.doesNotThrow(() => new Script(supportPage, { filename: "public/support-page.js" }));
+  assert.ok(supportPage.includes('entry?.type!=="reload"'), "Refreshing must close a restored Support modal");
+  assert.ok(html.includes('id="oc-help-emoji"') && html.includes('id="oc-help-attach"'), "Emoji and attachment controls must be in the Support composer");
+  assert.ok(supportPage.includes('oc-support-emoji-menu') && supportPage.includes('insertEmoji') || supportPage.includes('emojiChoices'), "Emoji selection must insert into the message field");
+  assert.ok(supportChat.includes("sendSupportAttachment(file)") && supportChat.includes("uploadBytes("), "Attachments must be uploaded, not represented by a decorative icon");
+  assert.ok(supportChat.includes('collection(db,"supportOnline")') && html.includes('id="oc-support-online-count"'), "Online users must be counted inside Support");
+  assert.ok(firestoreRulesSource.includes("match /supportOnline/{sessionId}") && firestoreRulesSource.includes("'attachment'"), "Firestore must authorize minimal presence and attachment metadata");
+  assert.ok(storageRulesSource.includes("match /supportAttachments/{uid}/{ticketId}/{fileName}") && storageRulesSource.includes("allow read: if isAdmin()"), "Support attachments must be restricted to the ticket owner and administrator");
+  assert.ok(supportAdminSource.includes("m.attachment.url") && supportAdminSource.includes("m.attachment.name"), "The admin inbox must display uploaded attachments");
+});
