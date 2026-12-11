@@ -1,6 +1,6 @@
 const byId=id=>document.getElementById(id);
 let supportMode="ai",agentWelcomeShown=false;
-const log=byId("oc-help-ai-log"),form=byId("oc-help-ai-form"),input=byId("oc-help-ai-input"),send=byId("oc-help-ai-send"),status=byId("oc-help-ai-status");
+const log=byId("oc-help-ai-log"),form=byId("oc-help-ai-form"),input=byId("oc-help-ai-input"),send=byId("oc-help-ai-send"),status=byId("oc-help-ai-status"),fileInput=byId("oc-help-ai-file");
 function addHelpBubble(text,kind="assistant",source=""){
  if(!log)return;
  const bubble=document.createElement("div");
@@ -46,6 +46,19 @@ window.addEventListener("onchain-agent-messages",event=>{
  if(nearBottom)log.scrollTop=log.scrollHeight;
 });
 input?.removeAttribute("required");
+const navEntry=()=>performance.getEntriesByType?.("navigation")?.[0];
+async function closeSupportAfterRefresh(){
+ if(navEntry()?.type!=="reload")return;
+ try{if(window.ocAuthReady)await window.ocAuthReady;}catch(_){}
+ const section=byId("page-support");
+ if(!section||section.classList.contains("hidden"))return;
+ const activeUser=window.ocFirebaseAuth?.currentUser||window.onchaincryptoCurrentUser;
+ const destination=activeUser&&!activeUser.isAnonymous?"home":"public-market";
+ if(typeof window.__ocNavigatePage==="function")window.__ocNavigatePage(destination,{noStack:true});
+ else{section.classList.add("hidden");section.setAttribute("hidden","");}
+}
+window.addEventListener("pageshow",()=>{void closeSupportAfterRefresh();});
+if(document.readyState==="complete")queueMicrotask(()=>{void closeSupportAfterRefresh();});
 form?.addEventListener("submit",async event=>{
  event.preventDefault();
  const question=String(input?.value||"").trim();
@@ -154,6 +167,10 @@ document.head.append(modalStyle);
  };
  close?.addEventListener("click",closeSupport);
  const agentTab=byId("oc-support-agent-tab"),aiTab=byId("oc-support-ai-tab");
+ const emojiButton=byId("oc-help-emoji"),attachmentButton=byId("oc-help-attach");
+ emojiButton?.addEventListener("click",()=>{const choices=["😀","😊","👍","🙏","❤️","🎉","💬","📎","✅","👋"];const choice=window.prompt("Choose an emoji:\\n"+choices.join("  "));if(choice&&choices.includes(choice)&&input){const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.setRangeText(choice,start,end,"end");input.focus();}});
+ attachmentButton?.addEventListener("click",()=>{if(supportMode!=="agent"){if(status)status.textContent="Switch to Talk to an agent to send a file.";return;}fileInput?.click();});
+ fileInput?.addEventListener("change",()=>{if(fileInput.files?.[0]&&status)status.textContent="Ready to send: "+fileInput.files[0].name;});
  document.addEventListener("click",event=>{
   const tab=event.target.closest("#page-support #oc-support-agent-tab, #page-support #oc-support-ai-tab");
   if(!tab)return;
