@@ -11909,6 +11909,15 @@ html.oc-auth-pending #ocBackBtn,html.oc-auth-pending #ocForwardBtn{display:none!
     window.__ocAppCanForward=window.__ocAppHistoryDepth<Number(window.__ocAppHistoryMaxIndex||0);
     const restore=()=>{
       const nowSignedIn=!!(window.onchaincryptoCurrentUser||window.ocFirebaseAuth?.currentUser);
+      const navigationType=performance.getEntriesByType?.("navigation")?.[0]?.type;
+      if(navigationType==="reload"&&state.ocPage==="support"){
+        // A Support dialog is never a valid refresh destination. Return to the
+        // normal signed-in Home or public visitor landing instead.
+        if(typeof window.__ocNavigatePage==="function")window.__ocNavigatePage(nowSignedIn?"home":"public-market",{noStack:true});
+        window.__ocHandlingPopstate=false;
+        syncButtons();
+        return;
+      }
       if(!nowSignedIn){
         if(state.ocPage==="register"){
           document.body.classList.add("oc-logged-out","oc-auth-screen");
