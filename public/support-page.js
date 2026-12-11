@@ -169,7 +169,7 @@ document.head.append(modalStyle);
  const agentTab=byId("oc-support-agent-tab"),aiTab=byId("oc-support-ai-tab");
  const emojiButton=byId("oc-help-emoji"),attachmentButton=byId("oc-help-attach");
  const emojiChoices=["😀","😊","👍","🙏","❤️","🎉","💬","📎","✅","👋","✨","🙌"];
- const emojiMenu=document.createElement("div");emojiMenu.id="oc-support-emoji-menu";emojiMenu.hidden=true;emojiMenu.style.cssText="position:absolute;z-index:20;display:grid;grid-template-columns:repeat(6,38px);gap:5px;padding:9px;border:1px solid #355571;border-radius:12px;background:#0b1b2d;box-shadow:0 12px 30px #0009";
+ const emojiMenu=document.createElement("div");emojiMenu.id="oc-support-emoji-menu";emojiMenu.hidden=true;emojiMenu.style.cssText="position:absolute;z-index:20;display:none;grid-template-columns:repeat(6,38px);gap:5px;padding:9px;border:1px solid #355571;border-radius:12px;background:#0b1b2d;box-shadow:0 12px 30px #0009";
  emojiChoices.forEach(emoji=>{const option=document.createElement("button");option.type="button";option.textContent=emoji;option.style.cssText="padding:7px;background:#142b42;color:#fff;border-radius:8px;font-size:19px";option.addEventListener("click",()=>{if(input){const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.setRangeText(emoji,start,end,"end");input.focus();}emojiMenu.hidden=true;});emojiMenu.append(option);});
  if(emojiButton?.parentElement){emojiButton.parentElement.style.position="relative";emojiButton.parentElement.append(emojiMenu);}
  emojiButton?.addEventListener("click",()=>{emojiMenu.hidden=!emojiMenu.hidden;emojiMenu.style.display=emojiMenu.hidden?"none":"grid";});
