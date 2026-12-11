@@ -2389,7 +2389,7 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
   <section id="page-support" class="hidden">
     <div id="oc-support-dialog" class="oc-support-dialog" role="dialog" aria-modal="true" aria-labelledby="oc-support-dialog-title" tabindex="-1">
       <div class="oc-support-dialog-top">
-        <div><span class="oc-support-dialog-kicker">ONCHAINSPro SUPPORT</span><h1 id="oc-support-dialog-title">Support</h1><p>How can we help you today?</p></div>
+        <div><span class="oc-support-dialog-kicker">ONCHAINSPro SUPPORT</span><h1 id="oc-support-dialog-title">Support</h1><p>How can we help you today?</p><div id="oc-support-online-count" aria-live="polite" style="margin-top:5px;color:#45d483;font-size:11px">● Connecting to online users…</div></div>
         <button id="oc-support-dialog-close" type="button" class="oc-support-dialog-close" aria-label="Close Support" title="Close Support">×</button>
       </div>
 
@@ -2410,6 +2410,9 @@ html:not(.oc-light-theme) .oc-home-roadmap .oc-visitor-product-card button.secon
       <form id="oc-help-ai-form" class="oc-help-ai-form">
         <label class="sr-only" for="oc-help-ai-input">Message support</label>
         <input id="oc-help-ai-input" maxlength="1000" autocomplete="off" placeholder="Type your message…" required>
+        <button id="oc-help-emoji" type="button" aria-label="Insert emoji" title="Insert emoji">😊</button>
+        <button id="oc-help-attach" type="button" aria-label="Attach a file" title="Attach a file">📎</button>
+        <input id="oc-help-ai-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" hidden>
         <button id="oc-help-ai-send" type="submit" aria-label="Send message">↑</button>
       </form>
       <p id="oc-help-ai-status" class="oc-support-safety">Never share passwords, one-time codes, private keys or recovery phrases.</p>
@@ -6143,8 +6146,8 @@ onAuthStateChanged(auth,u=>{stop();admin=!!(u&&u.emailVerified&&admins.includes(
   if(hasUnreadSupport)setTimeout(()=>document.getElementById("oc-support-agent-tab")?.click(),0);
  },true);
 })();
-</script><script type="module" src="./support-chat.js?v=20261207-support-agent-2"></script>
-<script type="module" src="./support-page.js?v=20261207-support-modal-2"></script>\n
+</script><script type="module" src="./support-chat.js?v=20261211-support-attachments-presence-1"></script>
+<script type="module" src="./support-page.js?v=20261211-support-modal-3"></script>\n
 <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-market-overview.js"></script>
 <script id="oc-public-market-experience-script">
 (function(){
@@ -11906,6 +11909,15 @@ html.oc-auth-pending #ocBackBtn,html.oc-auth-pending #ocForwardBtn{display:none!
     window.__ocAppCanForward=window.__ocAppHistoryDepth<Number(window.__ocAppHistoryMaxIndex||0);
     const restore=()=>{
       const nowSignedIn=!!(window.onchaincryptoCurrentUser||window.ocFirebaseAuth?.currentUser);
+      const navigationType=performance.getEntriesByType?.("navigation")?.[0]?.type;
+      if(navigationType==="reload"&&state.ocPage==="support"){
+        // A Support dialog is never a valid refresh destination. Return to the
+        // normal signed-in Home or public visitor landing instead.
+        if(typeof window.__ocNavigatePage==="function")window.__ocNavigatePage(nowSignedIn?"home":"public-market",{noStack:true});
+        window.__ocHandlingPopstate=false;
+        syncButtons();
+        return;
+      }
       if(!nowSignedIn){
         if(state.ocPage==="register"){
           document.body.classList.add("oc-logged-out","oc-auth-screen");

@@ -13,6 +13,22 @@ service firebase.storage {
         && request.auth.token.email == 'getachew21.inj.uni@gmail.com';
     }
 
+    // Private support attachments. Access is limited to the ticket owner and
+    // the verified support administrator.
+    match /supportAttachments/{uid}/{ticketId}/{fileName} {
+      function ticketOwner() {
+        return firestore.get(/databases/(default)/documents/supportTickets/$(ticketId)).data.ownerUid == uid;
+      }
+      allow read: if isAdmin() || (owns(uid) && ticketOwner());
+      allow create: if owns(uid) && ticketOwner()
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('(image/(jpeg|png|webp)|application/pdf)')
+        && request.resource.metadata.uid == uid
+        && request.resource.metadata.ticketId == ticketId;
+      allow update, delete: if false;
+    }
+
     // Private identity documents: owners may upload/replace their own two
     // image files; only the verified administrator may read them.
     match /kycDocuments/{uid}/{side} {

@@ -216,6 +216,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Minimal anonymous session records power the online count inside Support.
+    // No user IDs, names, or email addresses are stored in these records.
+    match /supportOnline/{sessionId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['online','lastSeen'])
+        && request.resource.data.online == true
+        && request.resource.data.lastSeen == request.time;
+      allow delete: if false;
+    }
+
     // Private customer-support conversations.
     match /supportTickets/{ticketId} {
       allow create: if (
@@ -249,7 +260,8 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 3000
-          && request.resource.data.keys().hasOnly(['senderUid','senderRole','senderName','text','createdAt'])
+          && (!('attachment' in request.resource.data) || (request.resource.data.attachment is map && request.resource.data.attachment.keys().hasOnly(['name','contentType','size','path','url']) && request.resource.data.attachment.name is string && request.resource.data.attachment.name.size() <= 120 && request.resource.data.attachment.contentType in ['image/png','image/jpeg','image/webp','application/pdf'] && request.resource.data.attachment.size is int && request.resource.data.attachment.size > 0 && request.resource.data.attachment.size <= 5 * 1024 * 1024 && request.resource.data.attachment.path is string && request.resource.data.attachment.path.size() <= 500 && request.resource.data.attachment.url is string && request.resource.data.attachment.url.matches('https://firebasestorage.googleapis.com/.*') && request.resource.data.attachment.url.size() <= 2000))
+          && request.resource.data.keys().hasOnly(['senderUid','senderRole','senderName','text','createdAt','attachment'])
         ) || (
           ticketOwner()
           && request.resource.data.senderUid == request.auth.uid
@@ -257,7 +269,8 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 3000
-          && request.resource.data.keys().hasOnly(['senderUid','senderRole','senderName','text','createdAt'])
+          && (!('attachment' in request.resource.data) || (request.resource.data.attachment is map && request.resource.data.attachment.keys().hasOnly(['name','contentType','size','path','url']) && request.resource.data.attachment.name is string && request.resource.data.attachment.name.size() <= 120 && request.resource.data.attachment.contentType in ['image/png','image/jpeg','image/webp','application/pdf'] && request.resource.data.attachment.size is int && request.resource.data.attachment.size > 0 && request.resource.data.attachment.size <= 5 * 1024 * 1024 && request.resource.data.attachment.path is string && request.resource.data.attachment.path.size() <= 500 && request.resource.data.attachment.url is string && request.resource.data.attachment.url.matches('https://firebasestorage.googleapis.com/.*') && request.resource.data.attachment.url.size() <= 2000))
+          && request.resource.data.keys().hasOnly(['senderUid','senderRole','senderName','text','createdAt','attachment'])
         );
         allow update: if (
           isAdmin() && resource.data.senderRole == 'admin'
