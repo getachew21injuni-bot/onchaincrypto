@@ -254,6 +254,7 @@ describe("customer-initiated private two-way support messages", () => {
 
     const admin = adminDb();
     const adminTicket = await assertSucceeds(getDoc(doc(admin, "supportTickets", ticketId)));
+    await assertSucceeds(updateDoc(doc(admin, "supportTickets", ticketId), { adminReadAt: serverTimestamp() }));
     assert.equal(adminTicket.data().ownerUid, "sender");
     const incoming = await assertSucceeds(getDocs(collection(admin, "supportTickets", ticketId, "messages")));
     assert.equal(incoming.size, 1);
