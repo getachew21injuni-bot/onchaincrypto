@@ -1,6 +1,6 @@
 import{initializeApp,getApps}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,addDoc,query,where,limit,onSnapshot,orderBy,serverTimestamp,doc,updateDoc,setDoc,deleteDoc}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFirestore,collection,addDoc,query,where,limit,onSnapshot,orderBy,serverTimestamp,doc,updateDoc,setDoc}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getStorage,ref as storageRef,uploadBytes,getDownloadURL}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 const cfg={apiKey:"AIzaSyD4Z3QwuXDmyxsuCLfBxLoISd1oIf0FR4M",authDomain:"onchaincrypto-d976b.firebaseapp.com",projectId:"onchaincrypto-d976b",storageBucket:"onchaincrypto-d976b.firebasestorage.app",messagingSenderId:"74771017244",appId:"1:74771017244:web:97e8b7d49d5b0e602d79d9"},app=getApps()[0]||initializeApp(cfg),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const style=document.createElement("style");style.id="oc-single-assistant-theme";style.textContent=`
@@ -236,7 +236,7 @@ function startOnlinePresence(activeUser){
  },error=>{if(onlineCount)onlineCount.textContent="Online status unavailable";console.warn("Support online count unavailable:",error);});
 }
 onAuthStateChanged(auth,activeUser=>{user=activeUser||null;startOnlinePresence(user);});
-window.addEventListener("beforeunload",()=>{clearInterval(onlineHeartbeatTimer);if(user&&!user.isAnonymous)deleteDoc(doc(db,"supportOnline",onlineSessionId)).catch(()=>{});});
+window.addEventListener("beforeunload",()=>{clearInterval(onlineHeartbeatTimer);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")publishOnlinePresence();});
 const homeObserver=new MutationObserver(syncHomeVisibility);const mainSurface=document.querySelector("main");if(mainSurface)homeObserver.observe(mainSurface,{attributes:true,subtree:true,attributeFilter:["class","style","hidden"]});homeObserver.observe(document.body,{attributes:true,attributeFilter:["class"]});window.addEventListener("hashchange",syncHomeVisibility);window.addEventListener("popstate",syncHomeVisibility);syncHomeVisibility();
 function openChat(){box.classList.add("open");markSupportMessagesRead();showHome()}
