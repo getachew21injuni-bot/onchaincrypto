@@ -194,9 +194,9 @@ describe("private account notification rules", () => {
     }));
   });
 
-  it("allows verified admins to notify a user about a support reply and blocks customer forgery", async () => {
+  it("blocks support replies from the generic notification collection for admins and customers", async () => {
     const admin = adminDb();
-    await assertSucceeds(setDoc(doc(admin, "userNotifications/recipient/items/support-reply"), {
+    await assertFails(setDoc(doc(admin, "userNotifications/recipient/items/support-reply"), {
       kind: "support_reply", title: "New reply from Onchain Support",
       message: "Our team has replied to your conversation.",
       createdAt: serverTimestamp(), createdAtText: new Date().toLocaleString(),
@@ -268,6 +268,8 @@ describe("customer-initiated private two-way support messages", () => {
     await assertSucceeds(updateDoc(doc(admin, "supportTickets", ticketId), {
       lastMessage: "We can help with that.",
       updatedAt: serverTimestamp(),
+      lastAdminMessageAt: serverTimestamp(),
+      unreadForCustomer: 1,
       status: "in_progress"
     }));
 
@@ -303,7 +305,8 @@ describe("administrator-initiated private support messages", () => {
       updatedAt: serverTimestamp(),
       lastMessage: "Your account update is ready.",
       source: "admin-direct",
-      lastAdminMessageAt: serverTimestamp()
+      lastAdminMessageAt: serverTimestamp(),
+      unreadForCustomer: 1
     }));
     await assertSucceeds(setDoc(doc(admin, "supportTickets", ticketId, "messages", "admin-message"), {
       senderUid: "admin",
@@ -316,7 +319,7 @@ describe("administrator-initiated private support messages", () => {
     const recipient = testEnv.authenticatedContext("recipient").firestore();
     const savedTicket = await assertSucceeds(getDoc(doc(recipient, "supportTickets", ticketId)));
     assert.equal(savedTicket.data().ownerUid, "recipient");
-    await assertSucceeds(updateDoc(doc(recipient, "supportTickets", ticketId), { customerReadAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(recipient, "supportTickets", ticketId), { customerReadAt: serverTimestamp(), unreadForCustomer: 0 }));
     const messages = await assertSucceeds(getDocs(collection(recipient, "supportTickets", ticketId, "messages")));
     assert.equal(messages.size, 1);
     await assertSucceeds(setDoc(doc(recipient, "supportTickets", ticketId, "messages", "customer-reply"), {
