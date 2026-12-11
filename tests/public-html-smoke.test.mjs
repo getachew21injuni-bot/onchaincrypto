@@ -360,13 +360,14 @@ test("the single assistant uses one theme and closes on outside clicks or naviga
   assert.ok(html.includes('window.addEventListener("hashchange",closeAssistant)'), "Hash navigation must close the assistant");
 });
 
-test("support launcher remains visible across customer pages and opens the agent conversation directly", () => {
+test("support launcher is Home-only while existing customer conversations remain available", () => {
   assert.ok(supportChat.includes('if(!user||user.isAnonymous)body.insertAdjacentHTML'), "Visitors must sign in before sending a private support message");
   assert.ok(supportChat.includes("function showHome()"), "The support entry point must load the customer's existing conversation");
   assert.ok(supportChat.includes("function newTicket()"), "A new conversation must be available when no active thread exists");
   assert.ok(supportChat.includes('if(u&&!u.isAnonymous)offT=onSnapshot'), "Only signed-in accounts should subscribe to their support conversations");
   assert.ok(supportChat.includes('source:"website-chat"'), "Signed-in support tickets must retain the existing admin inbox source");
-  assert.ok(supportChat.includes('function syncHomeVisibility(){btn.style.display="flex";'), "The support launcher must remain visible across customer pages");
+  assert.ok(supportChat.includes('function syncHomeVisibility(){const visible=isHomeSurfaceVisible();'), "The support launcher must be limited to public Home and signed-in Home");
+  assert.ok(supportChat.includes('btn.style.setProperty("display",visible?"flex":"none","important")'), "The launcher must hide on customer pages other than Home");
   assert.ok(supportChat.includes('function openChat(){box.classList.add("open");markSupportMessagesRead();showHome()}'), "Opening Support must mark admin replies as read");
   assert.ok(supportChat.includes("function refreshSupportUnread()"), "The Support launcher must show unread admin replies");
   assert.ok(supportChat.includes("function markSupportMessagesRead()"), "Support read receipts must be saved to the ticket");
