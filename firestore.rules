@@ -224,7 +224,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['online','lastSeen'])
         && request.resource.data.online == true
         && request.resource.data.lastSeen == request.time;
-      allow delete: if signedIn();
+      allow delete: if false;
     }
 
     // Private customer-support conversations.
