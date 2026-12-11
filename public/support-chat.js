@@ -224,15 +224,15 @@ function syncHomeVisibility(){const visible=isHomeSurfaceVisible();btn.style.set
 const onlineCount=document.getElementById("oc-support-online-count");
 let onlineSessionId="";
 try{onlineSessionId=sessionStorage.getItem("oc_support_presence_session")||crypto.randomUUID();sessionStorage.setItem("oc_support_presence_session",onlineSessionId);}catch(_){onlineSessionId="tab-"+Math.random().toString(36).slice(2);}
-let onlinePresenceStop=null,onlineHeartbeatTimer=null,onlineCountTimer=null,onlinePresenceRows=[];\nfunction refreshOnlineCount(){const now=Date.now(),count=onlinePresenceRows.filter(d=>d.online===true&&supportTime(d.lastSeen)>0&&now-supportTime(d.lastSeen)<60000).length;if(onlineCount)onlineCount.textContent="● "+count+" user"+(count===1?"":"s")+" online";}
+let onlinePresenceStop=null,onlineHeartbeatTimer=null,onlineCountTimer=null,onlinePresenceRows=[];
+function refreshOnlineCount(){const now=Date.now(),count=onlinePresenceRows.filter(d=>d.online===true&&supportTime(d.lastSeen)>0&&now-supportTime(d.lastSeen)<60000).length;if(onlineCount)onlineCount.textContent="● "+count+" user"+(count===1?"":"s")+" online";}
 function publishOnlinePresence(){if(!user||user.isAnonymous||document.visibilityState!=="visible")return;setDoc(doc(db,"supportOnline",onlineSessionId),{online:true,lastSeen:serverTimestamp()},{merge:true}).catch(error=>console.warn("Support online presence update failed:",error));}
 function startOnlinePresence(activeUser){
  clearInterval(onlineHeartbeatTimer);clearInterval(onlineCountTimer);onlinePresenceStop?.();onlinePresenceStop=null;onlinePresenceRows=[];
  if(!activeUser||activeUser.isAnonymous){if(onlineCount)onlineCount.textContent="● Sign in to view online users";return;}
  user=activeUser;publishOnlinePresence();onlineHeartbeatTimer=setInterval(publishOnlinePresence,25000);onlineCountTimer=setInterval(refreshOnlineCount,10000);
  onlinePresenceStop=onSnapshot(collection(db,"supportOnline"),snapshot=>{
-  const now=Date.now(),count=snapshot.docs.filter(item=>{const d=item.data(),seen=supportTime(d.lastSeen);return d.online===true&&seen>0&&now-seen<60000;}).length;
-  if(onlineCount)onlineCount.textContent="● "+count+" user"+(count===1?"":"s")+" online";
+  onlinePresenceRows=snapshot.docs.map(item=>item.data());refreshOnlineCount();
  },error=>{if(onlineCount)onlineCount.textContent="Online status unavailable";console.warn("Support online count unavailable:",error);});
 }
 onAuthStateChanged(auth,activeUser=>{user=activeUser||null;startOnlinePresence(user);});
