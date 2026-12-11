@@ -345,6 +345,9 @@ describe("administrator-initiated private support messages", () => {
       createdAt: serverTimestamp()
     }));
 
+    await assertSucceeds(updateDoc(ticketRef, { status: "closed" }));
+    await assertSucceeds(updateDoc(ticketRef, { updatedAt: serverTimestamp(), lastMessage: "A new reply.", lastAdminMessageAt: serverTimestamp(), unreadForCustomer: 2 }));
+
     const recipient = testEnv.authenticatedContext("recipient").firestore();
     const savedTicket = await assertSucceeds(getDoc(doc(recipient, "supportTickets", ticketId)));
     assert.equal(savedTicket.data().ownerUid, "recipient");
