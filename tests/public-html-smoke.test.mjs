@@ -659,7 +659,7 @@ test("Support refresh guard, emoji, private uploads and live online count are wi
   const browserSupportModule = supportChat.replace(/^import.*$/gm, "");
   assert.doesNotThrow(() => new Script(browserSupportModule, { filename: "public/support-chat.js" }));
   assert.doesNotThrow(() => new Script(supportPage, { filename: "public/support-page.js" }));
-  assert.ok(supportPage.includes('entry?.type!=="reload"'), "Refreshing must close a restored Support modal");
+  assert.ok(supportPage.includes('navEntry()?.type!=="reload"'), "Refreshing must close a restored Support modal");
   assert.ok(html.includes('id="oc-help-emoji"') && html.includes('id="oc-help-attach"'), "Emoji and attachment controls must be in the Support composer");
   assert.ok(supportPage.includes('oc-support-emoji-menu') && supportPage.includes('insertEmoji') || supportPage.includes('emojiChoices'), "Emoji selection must insert into the message field");
   assert.ok(supportChat.includes("sendSupportAttachment(file)") && supportChat.includes("uploadBytes("), "Attachments must be uploaded, not represented by a decorative icon");
