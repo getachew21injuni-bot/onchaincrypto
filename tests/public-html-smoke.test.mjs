@@ -225,7 +225,7 @@ test("Support menu, links, and floating launcher always route to the dedicated S
   assert.ok(html.includes('window.ocPendingPage="support";'), "The launcher must preserve Support as the requested route while Firebase/KYC startup is still resolving");
   assert.ok(html.includes('launcher.dataset.ocRouteBound="true"'), "The launcher route must be installed only once");
   assert.ok(html.includes('route("support");return;'), "The floating launcher must navigate to the Support page");
-  assert.ok(html.includes("support-chat.js?v=20261211-support-attachments-presence-1"), "The support module cache must be refreshed");
+  assert.ok(html.includes("support-chat.js?v=20261211-support-inbox-unread-2"), "The support module cache must be refreshed");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The support module must not overwrite the page launcher route");
   assert.ok(html.includes('event.stopImmediatePropagation();const page=String(btn.dataset.menuPage||"").trim().toLowerCase();'), "Support menu navigation must prevent competing click handlers from changing the destination");
   assert.ok(html.includes('const route=window.__ocNavigatePage;if(typeof route==="function")route(page);'), "Support menu navigation must use the authoritative page router after Firebase auth is ready");
@@ -320,7 +320,7 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
   assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
-  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-chat.js?v=20261211-support-attachments-presence-1"), "The launcher must be present in static HTML and load the corrected support module");
+  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-chat.js?v=20261211-support-inbox-unread-2"), "The launcher must be present in static HTML and load the corrected support module");
   assert.ok(!/id="oc-support-button"[^>]*onclick=/.test(html), "The launcher must not have an inline click handler that the module can overwrite");
   assert.ok(html.includes('id="oc-support-launcher-route"') && html.includes('route("support");return;'), "The static launcher must route directly to the dedicated Support page");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The chat module must not overwrite the static launcher navigation handler");
@@ -360,7 +360,9 @@ test("the single assistant uses one theme and closes on outside clicks or naviga
   assert.ok(html.includes('window.addEventListener("hashchange",closeAssistant)'), "Hash navigation must close the assistant");
 });
 
-test("support launcher is Home-only while existing customer conversations remain available", () => {
+test("support launcher is Home-only while existing customer conversations remain available", async () => {
+  const supportAdminSource = await readFile("public/support-admin.js", "utf8");
+  const firestoreRulesSource = await readFile("firestore.rules", "utf8");
   assert.ok(supportChat.includes('if(!user||user.isAnonymous)body.insertAdjacentHTML'), "Visitors must sign in before sending a private support message");
   assert.ok(supportChat.includes("function showHome()"), "The support entry point must load the customer's existing conversation");
   assert.ok(supportChat.includes("function newTicket()"), "A new conversation must be available when no active thread exists");
@@ -373,6 +375,10 @@ test("support launcher is Home-only while existing customer conversations remain
   assert.ok(supportChat.includes("function markSupportMessagesRead()"), "Support read receipts must be saved to the ticket");
   assert.ok(supportChat.includes("lastAdminMessageAt") && supportChat.includes("customerReadAt"), "Unread state must compare admin and customer read timestamps");
   assert.ok(html.includes('filter(item=>item.kind!=="support_reply")'), "Support replies must not appear in Notifications");
+  assert.ok(supportChat.includes("Number.isInteger(t.unreadForCustomer)") && supportChat.includes("unreadForCustomer:0"), "The red Support badge must count unread messages and clear them only when Support is opened");
+  assert.ok(supportAdminSource.includes("unreadForCustomer:increment(1)") && supportAdminSource.includes("unreadForCustomer:1"), "Every admin reply and direct support message must increment the Support unread counter");
+  assert.ok(!supportAdminSource.includes("onchain-support-email"), "Support messages must not be routed through email notifications");
+  assert.ok(!firestoreRulesSource.includes("'support_reply'"), "Firestore must reject support messages in the generic notifications collection");
   assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("onchainsprosupport@gmail.com"), "The support chat must contain no direct email contact");
   assert.ok(admin.includes("mailto:onchainsprosupport@gmail.com"), "Direct email support must remain available in the Admin Email section");
   assert.ok(!supportChat.includes("ocSubmitGuestSupport"), "The old separate visitor ticket workflow must not be used");
