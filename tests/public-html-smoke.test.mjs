@@ -233,6 +233,17 @@ test("Support menu, links, and floating launcher always route to the dedicated S
   assert.ok(html.includes('try{if(window.ocAuthReady)await window.ocAuthReady;}catch(error){console.warn("Support navigation auth readiness:"'), "Support routing must wait for Firebase auth restoration");
 });
 
+test("floating support launcher is visible only on Home and never opens by itself", () => {
+  assert.ok(supportChat.includes('function syncHomeVisibility(){const visible=isHomeSurfaceVisible();'), "Launcher visibility must be derived from the actual Home surface");
+  assert.ok(supportChat.includes('btn.style.setProperty("display",visible?"flex":"none","important")'), "Launcher must be hidden outside Home even against static CSS");
+  assert.ok(supportChat.includes('homeObserver.observe(mainSurface,{attributes:true,subtree:true,attributeFilter:["class","style","hidden"]})'), "Page navigation changes must refresh launcher visibility");
+  assert.ok(!supportChat.includes('display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important'), "No forced-visible launcher CSS may override Home-only visibility");
+  assert.ok(!supportChat.includes('btn.style.setProperty("display","flex","important")'), "Initialization must not force the launcher visible");
+  assert.ok(supportChat.includes('box.classList.remove("open")'), "Leaving Home must close the assistant");
+  assert.ok(supportChat.includes('box.id="oc-chat"') && supportChat.includes('#oc-chat{display:none;'), "The assistant panel must remain closed until a user action");
+  assert.ok(html.includes('launcher.addEventListener("click",async event=>{'), "Opening Support must be bound to an explicit launcher click");
+});
+
 test("all OnChain navigation uses one Firebase-authoritative router", () => {
   const normalizedHtml = html.replace(/\r\n/g, "\n");
   assert.match(normalizedHtml, /function showPage\(page\)\s*\{\s*\/\/ Keep every in-module navigation request on the same authoritative router\./, "Legacy in-module navigation must delegate to the central router");
