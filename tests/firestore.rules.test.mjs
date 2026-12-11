@@ -345,7 +345,11 @@ describe("administrator-initiated private support messages", () => {
       createdAt: serverTimestamp()
     }));
 
-    await assertSucceeds(updateDoc(ticketRef, { status: "closed" }));
+    // Seed a legacy closed ticket directly, bypassing client rules; this test
+    // verifies that a later admin reply can still increment its unread counter.
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), "supportTickets", ticketId), { status: "closed" });
+    });
     await assertSucceeds(updateDoc(ticketRef, { updatedAt: serverTimestamp(), lastMessage: "A new reply.", lastAdminMessageAt: serverTimestamp(), unreadForCustomer: 2 }));
 
     const recipient = testEnv.authenticatedContext("recipient").firestore();
