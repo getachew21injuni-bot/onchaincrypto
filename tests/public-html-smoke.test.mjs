@@ -375,7 +375,7 @@ test("support launcher is Home-only while existing customer conversations remain
   assert.ok(html.includes('filter(item=>item.kind!=="support_reply")'), "Support replies must not appear in Notifications");
   assert.ok(supportChat.includes("Number.isInteger(t.unreadForCustomer)") && supportChat.includes("unreadForCustomer:0"), "The red Support badge must count unread messages and clear them only when Support is opened");
   assert.ok(supportAdminSource.includes("unreadForCustomer:increment(1)") && supportAdminSource.includes("unreadForCustomer:1"), "Every admin reply and direct support message must increment the Support unread counter");
-  assert.ok(!supportAdminSource.includes("onchain-support-email.getacheck"), "Support messages must not be routed through email notifications");
+  assert.ok(!supportAdminSource.includes("onchain-support-email"), "Support messages must not be routed through email notifications");
   assert.ok(!firestoreRulesSource.includes("'support_reply'"), "Firestore must reject support messages in the generic notifications collection");
   assert.ok(!supportChat.includes("mailto:")&&!supportChat.includes("onchainsprosupport@gmail.com"), "The support chat must contain no direct email contact");
   assert.ok(admin.includes("mailto:onchainsprosupport@gmail.com"), "Direct email support must remain available in the Admin Email section");
