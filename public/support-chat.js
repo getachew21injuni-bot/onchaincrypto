@@ -155,7 +155,9 @@ async function sendSupportAttachment(file){
   if(!ticketId){const ticket=await addDoc(collection(db,"supportTickets"),{ownerUid:user.uid,customerEmail:user.email||"",customerName:user.displayName||"Customer",subject:"Support conversation",status:"open",createdAt:serverTimestamp(),updatedAt:serverTimestamp(),lastMessage:"Attachment: "+file.name,source:"website-chat"});ticketId=ticket.id;active=ticketId;}
   const safeName=String(file.name||"attachment").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,100)||"attachment";
   const path="supportAttachments/"+user.uid+"/"+ticketId+"/"+Date.now()+"-"+safeName;
-  const uploaded=await uploadBytes(storageRef(storage,path),file,{contentType:file.type,customMetadata:{uid:user.uid,ticketId}});\n  const url=await getDownloadURL(uploaded.ref);\n  await addDoc(collection(db,"supportTickets",ticketId,"messages"),{senderUid:user.uid,senderRole:"customer",senderName:user.displayName||user.email||"Customer",text:"Attachment: "+safeName,attachment:{name:safeName,contentType:file.type,size:file.size,path,url},createdAt:serverTimestamp()});
+  const uploaded=await uploadBytes(storageRef(storage,path),file,{contentType:file.type,customMetadata:{uid:user.uid,ticketId}});
+  const url=await getDownloadURL(uploaded.ref);
+  await addDoc(collection(db,"supportTickets",ticketId,"messages"),{senderUid:user.uid,senderRole:"customer",senderName:user.displayName||user.email||"Customer",text:"Attachment: "+safeName,attachment:{name:safeName,contentType:file.type,size:file.size,path,url},createdAt:serverTimestamp()});
   await updateDoc(doc(db,"supportTickets",ticketId),{updatedAt:serverTimestamp(),lastMessage:"Attachment: "+safeName,lastCustomerMessageAt:serverTimestamp()});
   if(!offM)openTicket(ticketId);if(state)state.textContent="";return true;
  }catch(error){console.error("Support attachment upload failed:",error);if(state)state.textContent="Attachment upload failed: "+(error.code||error.message||"connection error");return false;}
