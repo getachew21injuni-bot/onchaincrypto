@@ -14,7 +14,8 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
-  updateDoc
+  updateDoc,
+  writeBatch
 } from "firebase/firestore";
 
 const projectId = "demo-onchaincrypto-rules-test";
@@ -291,6 +292,34 @@ describe("customer-initiated private two-way support messages", () => {
 });
 
 describe("administrator-initiated private support messages", () => {
+  it("allows the exact atomic ticket-plus-first-message batch used by the admin composer", async () => {
+    const admin = adminDb();
+    const ticketRef = doc(collection(admin, "supportTickets"));
+    const messageRef = doc(collection(admin, "supportTickets", ticketRef.id, "messages"));
+    const batch = writeBatch(admin);
+    batch.set(ticketRef, {
+      ownerUid: "recipient",
+      customerEmail: "recipient@example.com",
+      customerName: "Recipient",
+      subject: "Message from Onchain Support",
+      status: "open",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      lastMessage: "Your account update is ready.",
+      source: "admin-direct",
+      lastAdminMessageAt: serverTimestamp(),
+      unreadForCustomer: 1
+    });
+    batch.set(messageRef, {
+      senderUid: "admin",
+      senderRole: "admin",
+      senderName: "OnChainSpro Support",
+      text: "Your account update is ready.",
+      createdAt: serverTimestamp()
+    });
+    await assertSucceeds(batch.commit());
+  });
+
   it("lets the verified admin message one registered user and lets only that user reply", async () => {
     const admin = adminDb();
     const ticketId = "admin-direct-recipient";
