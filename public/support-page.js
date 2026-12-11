@@ -62,7 +62,7 @@ if(document.readyState==="complete")queueMicrotask(()=>{void closeSupportAfterRe
 form?.addEventListener("submit",async event=>{
  event.preventDefault();
  const question=String(input?.value||"").trim();
- if(!question){if(status)status.textContent="Type a question or choose one of the topics above.";input?.focus();return;}
+ if(!question&&!(supportMode==="agent"&&fileInput?.files?.[0])){if(status)status.textContent="Type a message or choose an attachment.";input?.focus();return;}
  if(supportMode==="agent"){
   if(typeof window.onchainAgentBridge?.send!=="function"){if(status)status.textContent="Live support is still loading. Please try again.";return;}
   if(status)status.textContent="Sending your message…";
@@ -168,7 +168,12 @@ document.head.append(modalStyle);
  close?.addEventListener("click",closeSupport);
  const agentTab=byId("oc-support-agent-tab"),aiTab=byId("oc-support-ai-tab");
  const emojiButton=byId("oc-help-emoji"),attachmentButton=byId("oc-help-attach");
- emojiButton?.addEventListener("click",()=>{const choices=["😀","😊","👍","🙏","❤️","🎉","💬","📎","✅","👋"];const choice=window.prompt("Choose an emoji:\\n"+choices.join("  "));if(choice&&choices.includes(choice)&&input){const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.setRangeText(choice,start,end,"end");input.focus();}});
+ const emojiChoices=["😀","😊","👍","🙏","❤️","🎉","💬","📎","✅","👋","✨","🙌"];
+ const emojiMenu=document.createElement("div");emojiMenu.id="oc-support-emoji-menu";emojiMenu.hidden=true;emojiMenu.style.cssText="position:absolute;z-index:20;display:grid;grid-template-columns:repeat(6,38px);gap:5px;padding:9px;border:1px solid #355571;border-radius:12px;background:#0b1b2d;box-shadow:0 12px 30px #0009";
+ emojiChoices.forEach(emoji=>{const option=document.createElement("button");option.type="button";option.textContent=emoji;option.style.cssText="padding:7px;background:#142b42;color:#fff;border-radius:8px;font-size:19px";option.addEventListener("click",()=>{if(input){const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;input.setRangeText(emoji,start,end,"end");input.focus();}emojiMenu.hidden=true;});emojiMenu.append(option);});
+ if(emojiButton?.parentElement){emojiButton.parentElement.style.position="relative";emojiButton.parentElement.append(emojiMenu);}
+ emojiButton?.addEventListener("click",()=>{emojiMenu.hidden=!emojiMenu.hidden;emojiMenu.style.display=emojiMenu.hidden?"none":"grid";});
+ document.addEventListener("click",event=>{if(!emojiMenu.contains(event.target)&&event.target!==emojiButton){emojiMenu.hidden=true;emojiMenu.style.display="none";}});
  attachmentButton?.addEventListener("click",()=>{if(supportMode!=="agent"){if(status)status.textContent="Switch to Talk to an agent to send a file.";return;}fileInput?.click();});
  fileInput?.addEventListener("change",()=>{if(fileInput.files?.[0]&&status)status.textContent="Ready to send: "+fileInput.files[0].name;});
  document.addEventListener("click",event=>{
