@@ -216,7 +216,7 @@ test("Support opens as a compact closable BIBYT-style dialog", () => {
   assert.ok(supportPage.includes("max-height:calc(100dvh - 18px - env(safe-area-inset-bottom))"), "Mobile Support dialog must fit the available screen height");
   assert.ok(supportPage.includes('event.key==="Escape"'), "Escape must close the Support dialog");
   assert.ok(supportPage.includes('window.__ocSupportReturnPage||"home"'), "Closing Support must return to the previous page");
-  assert.ok(html.includes("support-page.js?v=20261207-support-modal-2"), "The compact dialog module must bypass cached full-page styling");
+  assert.ok(html.includes("support-page.js?v=20261211-support-modal-3"), "The compact dialog module must bypass cached full-page styling");
 });
 
 test("Support menu, links, and floating launcher always route to the dedicated Support page", () => {
@@ -225,7 +225,7 @@ test("Support menu, links, and floating launcher always route to the dedicated S
   assert.ok(html.includes('window.ocPendingPage="support";'), "The launcher must preserve Support as the requested route while Firebase/KYC startup is still resolving");
   assert.ok(html.includes('launcher.dataset.ocRouteBound="true"'), "The launcher route must be installed only once");
   assert.ok(html.includes('route("support");return;'), "The floating launcher must navigate to the Support page");
-  assert.ok(html.includes("support-chat.js?v=20261207-support-agent-2"), "The support module cache must be refreshed");
+  assert.ok(html.includes("support-chat.js?v=20261211-support-attachments-presence-1"), "The support module cache must be refreshed");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The support module must not overwrite the page launcher route");
   assert.ok(html.includes('event.stopImmediatePropagation();const page=String(btn.dataset.menuPage||"").trim().toLowerCase();'), "Support menu navigation must prevent competing click handlers from changing the destination");
   assert.ok(html.includes('const route=window.__ocNavigatePage;if(typeof route==="function")route(page);'), "Support menu navigation must use the authoritative page router after Firebase auth is ready");
@@ -320,7 +320,7 @@ test("customer support opens directly into one persistent agent conversation", (
   assert.ok(!html.includes("ocVisitorSupportBot"), "The duplicate visitor-only bot shell must be removed");
   assert.ok(!html.includes("oc-visitor-support-bot-script"), "The duplicate visitor-only answer script must be removed");
   assert.ok(supportChat.includes('btn.id="oc-support-button"'), "The support launcher must exist");
-  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-chat.js?v=20261207-support-agent-2"), "The launcher must be present in static HTML and load the corrected support module");
+  assert.ok(html.includes('id="oc-support-button"') && html.includes("support-chat.js?v=20261211-support-attachments-presence-1"), "The launcher must be present in static HTML and load the corrected support module");
   assert.ok(!/id="oc-support-button"[^>]*onclick=/.test(html), "The launcher must not have an inline click handler that the module can overwrite");
   assert.ok(html.includes('id="oc-support-launcher-route"') && html.includes('route("support");return;'), "The static launcher must route directly to the dedicated Support page");
   assert.ok(!supportChat.includes("btn.onclick=()=>{void openSupportPage()}"), "The chat module must not overwrite the static launcher navigation handler");
@@ -603,7 +603,7 @@ test("OnChainSpro Support is a compact BIBYT-style AI and agent chat", () => {
   for (const topic of ["Deposit","Withdraw","KYC","Registration"]) assert.ok(html.includes(">"+topic+"</button>"), "Missing support topic: "+topic);
   assert.ok(!html.includes("Platform services") && !html.includes("Common questions"));
   assert.ok(!html.includes('id="support-ticket-section"'));
-  assert.ok(html.includes('support-page.js?v=20261207-support-modal-2'));
+  assert.ok(html.includes('support-page.js?v=20261211-support-modal-3'));
   assert.ok(supportPage.includes('window.onchainAgentBridge.open()'), "Talk to an agent must connect the shared composer to the existing private support conversation");
   assert.ok(!supportPage.includes('byId("oc-chat")') && !supportPage.includes('append(agentChat)'), "Do not render a second live-chat board");
   assert.ok(supportChat.includes("You are the OnChainSpro platform support assistant"), "AI must retain full OnChainSpro service context");
