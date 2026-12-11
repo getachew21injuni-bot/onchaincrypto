@@ -360,7 +360,9 @@ test("the single assistant uses one theme and closes on outside clicks or naviga
   assert.ok(html.includes('window.addEventListener("hashchange",closeAssistant)'), "Hash navigation must close the assistant");
 });
 
-test("support launcher is Home-only while existing customer conversations remain available", () => {
+test("support launcher is Home-only while existing customer conversations remain available", async () => {
+  const supportAdminSource = await readFile("public/support-admin.js", "utf8");
+  const firestoreRulesSource = await readFile("firestore.rules", "utf8");
   assert.ok(supportChat.includes('if(!user||user.isAnonymous)body.insertAdjacentHTML'), "Visitors must sign in before sending a private support message");
   assert.ok(supportChat.includes("function showHome()"), "The support entry point must load the customer's existing conversation");
   assert.ok(supportChat.includes("function newTicket()"), "A new conversation must be available when no active thread exists");
