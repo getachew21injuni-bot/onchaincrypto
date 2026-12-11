@@ -666,5 +666,5 @@ test("Support refresh guard, emoji, private uploads and live online count are wi
   assert.ok(supportChat.includes('collection(db,"supportOnline")') && html.includes('id="oc-support-online-count"'), "Online users must be counted inside Support");
   assert.ok(firestoreRulesSource.includes("match /supportOnline/{sessionId}") && firestoreRulesSource.includes("'attachment'"), "Firestore must authorize minimal presence and attachment metadata");
   assert.ok(storageRulesSource.includes("match /supportAttachments/{uid}/{ticketId}/{fileName}") && storageRulesSource.includes("allow read: if isAdmin()"), "Support attachments must be restricted to the ticket owner and administrator");
-  assert.ok(supportAdminSource.includes("m.attachment.url") && supportAdminSource.includes("m.attachment.name"), "The admin inbox must display uploaded attachments");
+  assert.ok(supportAdminSource.includes("m.attachment.path") && supportAdminSource.includes("m.attachment.name") && supportAdminSource.includes("getBytes("), "The admin inbox must display uploaded attachments");
 });
