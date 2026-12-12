@@ -1,4 +1,4 @@
-name: Deploy OnChainSpro Firestore rules only
+name: Deploy OnChainSpro Firestore rules and indexes
 
 on:
   push:
@@ -6,10 +6,12 @@ on:
       - main
     paths:
       - "firestore.rules"
+      - "firestore.indexes.json"
+      - ".github/workflows/firestore-rules-only.yml"
   workflow_dispatch:
 
 concurrency:
-  group: onchaincrypto-firestore-rules
+  group: onchaincrypto-firestore-config
   cancel-in-progress: false
 
 permissions:
@@ -41,8 +43,8 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
-      - name: Deploy Firestore rules only
-        run: firebase deploy --project onchaincrypto-d976b --only firestore:rules --non-interactive
+      - name: Deploy Firestore rules and indexes
+        run: firebase deploy --project onchaincrypto-d976b --only firestore:rules,firestore:indexes --non-interactive
 
       - name: Remove temporary credentials
         if: always()
