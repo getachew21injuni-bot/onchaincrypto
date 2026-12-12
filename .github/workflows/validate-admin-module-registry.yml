@@ -1,0 +1,27 @@
+name: Validate OnChainSpro admin module registry
+
+on:
+  pull_request:
+    paths:
+      - "public/admin-module-registry.js"
+      - "tests/admin-module-registry.test.mjs"
+      - ".github/workflows/validate-admin-module-registry.yml"
+  push:
+    branches:
+      - main
+      - "feature/onchainspro-complete-admin-modules-20261212"
+    paths:
+      - "public/admin-module-registry.js"
+      - "tests/admin-module-registry.test.mjs"
+      - ".github/workflows/validate-admin-module-registry.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test canonical admin module ownership
+        run: node --test tests/admin-module-registry.test.mjs
