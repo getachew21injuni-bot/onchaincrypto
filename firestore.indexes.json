@@ -4,64 +4,34 @@
       "collectionGroup": "depositRequests",
       "queryScope": "COLLECTION",
       "fields": [
-        {
-          "fieldPath": "asset",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "network",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "txHash",
-          "order": "ASCENDING"
-        }
+        { "fieldPath": "asset", "order": "ASCENDING" },
+        { "fieldPath": "network", "order": "ASCENDING" },
+        { "fieldPath": "transactionHash", "order": "ASCENDING" }
       ]
     },
     {
       "collectionGroup": "activeTrades",
       "queryScope": "COLLECTION",
       "fields": [
-        {
-          "fieldPath": "uid",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "status",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "expiresAt",
-          "order": "ASCENDING"
-        }
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "expiresAt", "order": "ASCENDING" }
       ]
     },
     {
       "collectionGroup": "activeTrades",
       "queryScope": "COLLECTION",
       "fields": [
-        {
-          "fieldPath": "status",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "expiresAt",
-          "order": "ASCENDING"
-        }
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "expiresAt", "order": "ASCENDING" }
       ]
     },
     {
       "collectionGroup": "tradeLedger",
       "queryScope": "COLLECTION",
       "fields": [
-        {
-          "fieldPath": "uid",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "completedAt",
-          "order": "DESCENDING"
-        }
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "completedAt", "order": "DESCENDING" }
       ]
     }
   ],
