@@ -1252,14 +1252,15 @@ async function adminReviewDeposit(env, claims, body) {
    if (priorLedger.ok) return json({ error: "This deposit request has already been credited." }, 409);
    if (priorLedger.status !== 404) throw new Error("Could not verify deposit request uniqueness.");
 
-   if (!wallet || !wallet.updateTime) {
-      return json({ error: "Canonical wallet record is missing; no deposit was credited." }, 409);
-   }
-   const walletData = wallet.data || {};
+   // A registered customer may submit a deposit before their canonical wallet
+   // document has been initialized. Create that wallet atomically as part of
+   // this approval instead of making the administrator manually provision it.
+   const walletExists = Boolean(wallet && wallet.updateTime);
+   const walletData = walletExists ? (wallet.data || {}) : {};
    const holdings = walletData.holdings && typeof walletData.holdings === "object" && !Array.isArray(walletData.holdings)
       ? walletData.holdings : {};
    const history = Array.isArray(walletData.history) ? walletData.history : [];
-   const currentBalance = Number(walletData.balance);
+   const currentBalance = walletExists ? Number(walletData.balance ?? 0) : 0;
    const before = asset === "USDT" ? currentBalance : Number(holdings[asset] || 0);
    if (!Number.isFinite(currentBalance) || currentBalance < 0 || !Number.isFinite(before) || before < 0) {
       return json({ error: "Customer wallet balance is invalid." }, 409);
