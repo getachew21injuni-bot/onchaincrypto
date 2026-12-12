@@ -23,8 +23,8 @@ export const ADMIN_MODULES = Object.freeze([
   { id: "assets", label: "Assets", owner: "asset-catalog", source: "server-asset-catalog-and-wallet-ledger", writes: true, backend: "partial" },
   { id: "support", label: "Support", owner: "customer-support", source: "support-conversations", writes: true, backend: "partial" },
   { id: "settings", label: "Settings", owner: "platform-configuration", source: "server-platform-settings", writes: true, backend: "partial" },
-  { id: "trade-ledger", label: "Trade Ledger", owner: "trade-accounting", source: "immutable-trade-ledger", writes: false, backend: "not-connected" },
-  { id: "audit-log", label: "Audit Log", owner: "administrator-audit", source: "immutable-admin-audit-events", writes: false, backend: "not-connected" }
+  { id: "trade-ledger", label: "Trade Ledger", owner: "trade-accounting", source: "immutable-trade-ledger", writes: false, backend: "server-read-only" },
+  { id: "audit-log", label: "Audit Log", owner: "administrator-audit", source: "immutable-admin-audit-events", writes: false, backend: "server-read-only" }
 ]);
 
 /** Legacy route names that resolve to one canonical module. */
