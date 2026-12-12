@@ -173,6 +173,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <button data-view="Assets"><span class="ico">◉</span>Assets</button>
 <button data-view="Support"><span class="ico">☏</span>Support <span class="pill" data-admin-unread="support" style="display:none;background:#b84b5c">0</span></button>
 <button data-view="Settings"><span class="ico">⚙</span>Settings</button>
+<button data-view="Trade Ledger"><span class="ico">▤</span>Trade Ledger</button>
+<button data-view="Audit Log"><span class="ico">◷</span>Audit Log</button>
 </nav>
 </aside>
 <main class="main">
@@ -362,7 +364,7 @@ async function renderTradeControls(){
 
 let stopGlobalDemoMode=null;
 const moduleKey='onchaincrypto_admin_demo_v1';
-const moduleNames=['Users','Login History','Notifications','KYC','Email','Analytics','Deposits','Withdrawals','Addresses','Trades','Transfers','History','Assets','Settings','Support'];
+const moduleNames=['Users','Login History','Notifications','KYC','Email','Analytics','Deposits','Withdrawals','Addresses','Trades','Transfers','Assets','Settings','Support','Trade Ledger','Audit Log'];
 const seedRecords={};
 function loadAdminData(){try{return JSON.parse(localStorage.getItem(moduleKey)||'{}')||{};}catch(e){return {};}}
 function saveAdminData(data){localStorage.setItem(moduleKey,JSON.stringify(data));}
@@ -815,15 +817,36 @@ async function renderInternalTransfers(){
   }));
  }catch(error){body.innerHTML='<div class="notice">Could not load internal transfer requests ('+escHtml(error.code||error.message||'error')+'). Check administrator verification and Firestore rules.</div>';}
 }
+async function renderReadOnlyLedger(view){
+ const body=document.getElementById('detailBody'),api=window.__ocAdminFirebase;
+ if(!api){body.textContent='Secure administrator data connection is not ready. Refresh and sign in again.';return;}
+ const audit=view==='Audit Log',collectionName=audit?'adminAuditLogs':'tradeLedger',timeField=audit?'createdAt':'completedAt';
+ body.innerHTML='<div class="content-panel"><p class="muted">Loading server records…</p></div>';
+ try{
+  const {db,collection,getDocs,query,orderBy,limit}=api;
+  const snap=await getDocs(query(collection(db,collectionName),orderBy(timeField,'desc'),limit(200)));
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+  const date=v=>{try{const d=v&&typeof v.toDate==='function'?v.toDate():v instanceof Date?v:new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString();}catch(_){return '—';}};
+  const fields=audit?[
+   ['When',r=>date(r.createdAt)],['Administrator',r=>r.adminUid||'—'],['Action',r=>r.action||'—'],['Target',r=>r.targetReference||r.targetId||'—'],['Note',r=>r.note||r.status||'—']
+  ]:[
+   ['Completed',r=>date(r.completedAt)],['Account UID',r=>r.uid||'—'],['Asset',r=>r.symbol||r.asset||'—'],['Stake (USDT)',r=>r.amountUSDT??'—'],['P/L (USDT)',r=>r.pnlUSDT??'—'],['Balance after',r=>r.balanceAfter??'—'],['Settlement',r=>r.settlementSource||'—']
+  ];
+  if(!rows.length){body.innerHTML='<div class="empty">No '+(audit?'administrator audit events':'completed server trade records')+' have been recorded yet.</div>';return;}
+  body.innerHTML='<div class="content-panel" style="margin:0"><div class="panel-head"><h3>'+(audit?'Immutable administrator audit events':'Server-settled trade ledger')+'</h3><span class="tag">READ ONLY</span></div><p class="muted">Showing the latest '+rows.length+' server records. This view cannot create, edit, or delete ledger entries.</p><div class="table-wrap"><table><thead><tr>'+fields.map(f=>'<th>'+esc(f[0])+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+fields.map(f=>'<td>'+esc(f[1](r))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></div>';
+ }catch(error){body.innerHTML='<div class="notice">Could not load '+(audit?'administrator audit log':'trade ledger')+' ('+esc(error.code||error.message||'error')+'). Verify administrator access and database indexes.</div>';}
+}
+
 function renderModule(view){
  const body=document.getElementById('detailBody');
+ if(view==='Trade Ledger'||view==='Audit Log'){renderReadOnlyLedger(view);return;}
  if(view==='Trades'){if(window.adminGetTrades)window.adminGetTrades();else body.textContent='Trade monitor is not ready. Refresh and sign in again.';return;}
  if(view==='Login History'||view==='Notifications'){renderAdminActivity(view);return;}
  if(view==='User Activity'){if(window.adminGetUserActivity)window.adminGetUserActivity();else body.textContent='Activity service is not ready. Refresh and sign in again.';return;}
  if(view==='Transfers'){renderInternalTransfers();return;}
  if(view==='Support'&&window.renderSupportInbox){window.renderSupportInbox();return;}
  if(view==='Deposits'||view==='Withdrawals'){renderDemoFinance(view);return;}
- if(view==='Assets'){renderDemoFinance('Deposits');return;}
+ if(view==='Assets'){body.innerHTML='<div class="content-panel"><h3>Asset Catalog</h3><p class="muted">Asset definitions are not yet served by a dedicated server catalog. Deposit and withdrawal records remain in their own sections; no duplicate transaction panel is shown here.</p><span class="tag">CATALOG CONNECTION PENDING</span></div>';return;}
  if(view==='Addresses'){renderWalletAddresses();return;}
  if(view==='Users'||view==='KYC'){renderLiveCollection(view);return;}
  if(view==='Analytics'){

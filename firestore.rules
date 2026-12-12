@@ -602,6 +602,13 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Administrator audit events are written only by trusted server functions.
+    // The verified administrator can inspect them; clients cannot mutate them.
+    match /adminAuditLogs/{eventId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
     // All other collections remain closed by default.
     match /{document=**} {
       allow read, write: if false;
